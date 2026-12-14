@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Mapa ilustrativo de localização">
+  <rect width="800" height="500" fill="#EEF2F6" />
+  <g stroke="#FFFFFF" stroke-width="18" fill="none" stroke-linecap="round">
+    <path d="M-20 90 L820 150" />
+    <path d="M-20 270 L820 240" />
+    <path d="M-20 400 L820 440" />
+    <path d="M140 -20 L190 520" />
+    <path d="M410 -20 L380 520" />
+    <path d="M640 -20 L690 520" />
+  </g>
+  <g stroke="#CBD5E1" stroke-width="6" fill="none" stroke-linecap="round">
+    <path d="M-20 180 L820 195" />
+    <path d="M280 -20 L265 520" />
+    <path d="M530 -20 L515 520" />
+  </g>
+  <rect x="210" y="290" width="145" height="90" rx="14" fill="#DCFCE7" opacity="0.85" />
+  <rect x="440" y="70" width="160" height="80" rx="14" fill="#DBEAFE" opacity="0.75" />
+  <g transform="translate(396, 225)">
+    <ellipse cx="0" cy="48" rx="22" ry="7" fill="#0C2340" opacity="0.18" />
+    <path d="M0 -42 C-24 -42 -42 -24 -42 0 C-42 29 0 48 0 48 C0 48 42 29 42 0 C42 -24 24 -42 0 -42 Z" fill="#FF7A00" stroke="#FFFFFF" stroke-width="5" />
+    <circle cx="0" cy="-3" r="14" fill="#FFFFFF" />
+    <circle cx="0" cy="-3" r="6" fill="#0C2340" />
+  </g>
+</svg>
