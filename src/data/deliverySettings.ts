@@ -21,7 +21,7 @@ export type DeliverySettings = {
 const DEFAULT_SETTINGS: DeliverySettings = {
   baseFee: 0,
   freeDistanceKm: 1,
-  storeAddress: RESTAURANT_CONFIG.addressStreet === "Endereço não configurado" ? "" : RESTAURANT_CONFIG.addressStreet,
+  storeAddress: `${RESTAURANT_CONFIG.addressStreet}, ${RESTAURANT_CONFIG.addressCityState}`,
   storeCep: RESTAURANT_CONFIG.cep,
   rules: [
     { id: 1, minKm: 1, maxKm: 1, fee: 3, label: "Acima de 1km" },

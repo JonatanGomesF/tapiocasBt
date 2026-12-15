@@ -1182,6 +1182,40 @@ GRANT EXECUTE ON FUNCTION public.update_comanda_notes(BIGINT, TEXT) TO authentic
 GRANT EXECUTE ON FUNCTION public.delete_empty_comanda(BIGINT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.close_comanda(BIGINT, TEXT, NUMERIC, TEXT, TEXT) TO authenticated;
 
+-- ─────────────────────────────────────────────
+-- 15. PERMISSÕES DE SCHEMA E TABELAS (DATA API + RLS)
+-- ─────────────────────────────────────────────
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
+GRANT SELECT ON
+  public.site_theme,
+  public.menu_catalog,
+  public.promotions,
+  public.product_availability
+TO anon, authenticated;
+
+GRANT INSERT ON
+  public.orders,
+  public.customers
+TO anon;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  public.orders,
+  public.order_status_history,
+  public.customers,
+  public.promotions,
+  public.product_availability,
+  public.restaurant_settings,
+  public.site_theme,
+  public.menu_catalog,
+  public.admins,
+  public.comandas,
+  public.comanda_items,
+  public.comanda_history
+TO authenticated;
+
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+
 -- ============================================================
 -- FIM DA MIGRATION
 -- ============================================================

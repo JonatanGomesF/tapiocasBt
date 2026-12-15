@@ -83,13 +83,19 @@ export const RESTAURANT_CONFIG: RestaurantConfig = {
   ),
   logoUrl: envString("VITE_RESTAURANT_LOGO_URL", "/logo-tapiocas-bt.jpg"),
   faviconUrl: envString("VITE_RESTAURANT_FAVICON_URL", "/favicon.svg"),
-  addressStreet: envString("VITE_RESTAURANT_ADDRESS_STREET", "Endereço a definir"),
-  addressCityState: envString("VITE_RESTAURANT_ADDRESS_CITY", "Cidade — UF"),
-  cep: envString("VITE_RESTAURANT_CEP", ""),
-  mapsUrl: envString("VITE_RESTAURANT_MAPS_URL", ""),
+  addressStreet: envString(
+    "VITE_RESTAURANT_ADDRESS_STREET",
+    "Rua João Tarchiani, 33 — Jardim Santa Laura"
+  ),
+  addressCityState: envString("VITE_RESTAURANT_ADDRESS_CITY", "Itu — SP"),
+  cep: envString("VITE_RESTAURANT_CEP", "13306-671"),
+  mapsUrl: envString(
+    "VITE_RESTAURANT_MAPS_URL",
+    "https://www.google.com/maps/search/?api=1&query=Rua+Jo%C3%A3o+Tarchiani%2C+33+-+Jardim+Santa+Laura%2C+Itu+-+SP%2C+13306-671"
+  ),
   mapImageUrl: envString("VITE_RESTAURANT_MAP_IMAGE_URL", "/mapa-placeholder.svg"),
-  phone: envString("VITE_RESTAURANT_PHONE", "(00) 00000-0000"),
-  whatsappNumber: getWhatsAppDigits(envString("VITE_RESTAURANT_WHATSAPP", "")),
+  phone: envString("VITE_RESTAURANT_PHONE", "(11) 96653-6098"),
+  whatsappNumber: getWhatsAppDigits(envString("VITE_RESTAURANT_WHATSAPP", "5511966536098")),
   openingHours: envString(
     "VITE_RESTAURANT_HOURS",
     "Ter - Sex: 18h00 às 23h30\nSáb & Dom: 18h00 às 00h00"
