@@ -193,10 +193,10 @@ CREATE TABLE IF NOT EXISTS public.admins (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Cadastre o(s) e-mail(s) de administrador do novo restaurante após criar os usuários no Supabase Auth:
--- INSERT INTO public.admins (email, role, display_name)
--- VALUES ('admin@seurestaurante.com', 'admin', 'Administrador')
--- ON CONFLICT (email) DO NOTHING;
+-- Administrador padrão da Tapiocas BT (crie também o usuário no Supabase Auth)
+INSERT INTO public.admins (email)
+VALUES ('betotaniasouza@gmail.com')
+ON CONFLICT (email) DO NOTHING;
 
 -- Habilita RLS na tabela admins
 ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
@@ -449,6 +449,10 @@ ALTER TABLE public.admins
 
 ALTER TABLE public.admins
   ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT '';
+
+INSERT INTO public.admins (email, role, display_name)
+VALUES ('betotaniasouza@gmail.com', 'admin', 'Administrador')
+ON CONFLICT (email) DO UPDATE SET role = 'admin';
 
 -- Atualiza is_admin() para permitir acesso financeiro/config apenas ao perfil 'admin'
 CREATE OR REPLACE FUNCTION public.is_admin()
