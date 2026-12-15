@@ -1,35 +1,30 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "../components/AdminLayout";
 import {
-  DELIVERY_SETTINGS_STORAGE_KEY,
+  fetchDeliverySettings,
   getDefaultDeliverySettings,
+  saveDeliverySettings,
   type DeliveryRule,
   type DeliverySettings,
 } from "../data/deliverySettings";
 import { MapPin, Save, Plus, Trash2 } from "lucide-react";
-
-const STORAGE_KEY = DELIVERY_SETTINGS_STORAGE_KEY;
 
 export default function AdminLocalidade() {
   const [settings, setSettings] = useState<DeliverySettings>(getDefaultDeliverySettings);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as DeliverySettings;
-        setSettings(parsed);
-      } else {
-        setSettings(getDefaultDeliverySettings());
-      }
-    } catch {
-      // ignore
-    }
+    let active = true;
+    fetchDeliverySettings().then((loaded) => {
+      if (active) setSettings(loaded);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const saveSettings = () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  const saveSettings = async () => {
+    await saveDeliverySettings(settings);
     setSaved(true);
     setTimeout(() => setSaved(false), 1800);
   };

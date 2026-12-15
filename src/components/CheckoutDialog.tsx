@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useCart } from "../context/CartContext";
 import { supabase } from "../services/supabase";
 import {
-  DELIVERY_SETTINGS_STORAGE_KEY,
   calculateDeliveryFee,
-  getDefaultDeliverySettings,
+  fetchDeliverySettings,
+  getLocalDeliverySettings,
   type DeliverySettings,
 } from "../data/deliverySettings";
 import { useTheme } from "../context/ThemeContext";
 import { RESTAURANT_CONFIG, buildWhatsAppUrl } from "../config/restaurant";
-import { estimateDistanceKm } from "../lib/distance";
+import { geocodeLocation, haversineDistanceKm, resolveCepAddress } from "../lib/distance";
 import { X, CheckCircle, MessageSquare, MapPin } from "lucide-react";
 
 type Props = {
@@ -25,6 +25,8 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
   const [district, setDistrict] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
   const [cep, setCep] = useState("");
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
   const [deliveryFee, setDeliveryFee] = useState(0);
@@ -34,7 +36,7 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
   
   const [isSending, setIsSending] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [settings, setSettings] = useState<DeliverySettings>(getDefaultDeliverySettings);
+  const [settings, setSettings] = useState<DeliverySettings>(getLocalDeliverySettings);
   const [cepLoading, setCepLoading] = useState(false);
 
   // ── GPS Geolocation State ──
@@ -112,104 +114,136 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
   };
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(DELIVERY_SETTINGS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as DeliverySettings;
-        setSettings(parsed);
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
+    if (!open) return;
+    let active = true;
+    fetchDeliverySettings().then((loaded) => {
+      if (active) setSettings(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   const totalWithDelivery = useMemo(() => totalPrice + deliveryFee, [totalPrice, deliveryFee]);
 
-  const updateDeliveryFee = async (destinationAddress: string) => {
-    if (!destinationAddress.trim()) {
+  const updateDeliveryFee = async (override?: {
+    cep?: string;
+    street?: string;
+    district?: string;
+    city?: string;
+    state?: string;
+    gpsLat?: number;
+    gpsLon?: number;
+  }) => {
+    const targetCep = (override?.cep ?? cep).replace(/\D/g, "");
+    const targetStreet = (override?.street ?? street).trim();
+    const targetDistrict = (override?.district ?? district).trim();
+    const targetCity = (override?.city ?? city).trim();
+    const targetState = (override?.state ?? state).trim();
+    const gpsLat = override?.gpsLat ?? geoData?.latitude;
+    const gpsLon = override?.gpsLon ?? geoData?.longitude;
+
+    const hasAddressInput = targetCep.length === 8 || Boolean(targetStreet);
+    const hasGps = typeof gpsLat === "number" && typeof gpsLon === "number";
+
+    if (!hasAddressInput && !hasGps) {
       setDistanceKm(null);
       setDeliveryFee(0);
       return;
     }
 
-    // Resolve store address: prefer explicit storeAddress, otherwise try storeCep
-    let storeAddr = settings.storeAddress || "";
-    const cepRaw = (settings.storeCep ?? "").replace(/\D/g, "");
-    if (!storeAddr && cepRaw.length === 8) {
-      try {
-        const resp = await fetch(`https://viacep.com.br/ws/${cepRaw}/json/`);
-        const d = await resp.json();
-        if (d && !d.erro) {
-          const parts = [];
-          if (d.logradouro) parts.push(d.logradouro);
-          if (d.bairro) parts.push(d.bairro);
-          if (d.localidade) parts.push(d.localidade);
-          if (d.uf) parts.push(d.uf);
-          storeAddr = `${parts.join(", ")} ${cepRaw}`.trim();
-        }
-      } catch {
-        // ignore and fallback to whatever storeAddr we have
-      }
-    }
+    // Origem: prioriza o CEP do restaurante (13306-671) via ViaCEP + Nominatim BR
+    const origin = await geocodeLocation({
+      cep: settings.storeCep,
+      fallbackAddress: settings.storeAddress,
+    });
 
-    if (!storeAddr) {
+    if (!origin) {
       setDistanceKm(null);
       setDeliveryFee(0);
       return;
     }
 
-    const distance = await estimateDistanceKm(storeAddr, destinationAddress);
-    if (distance === null) {
+    let destination = hasAddressInput
+      ? await geocodeLocation({
+          cep: targetCep,
+          street: targetStreet,
+          district: targetDistrict,
+          city: targetCity,
+          state: targetState,
+          fallbackAddress: [targetStreet, targetDistrict, targetCity, targetState, "Brasil"]
+            .filter(Boolean)
+            .join(", "),
+        })
+      : null;
+
+    if (!destination && hasGps) {
+      destination = { lat: gpsLat, lon: gpsLon };
+    }
+
+    if (!destination) {
       setDistanceKm(null);
       setDeliveryFee(0);
       return;
     }
 
+    const distance = haversineDistanceKm(origin, destination);
     const fee = calculateDeliveryFee(distance, settings);
     setDistanceKm(Number(distance.toFixed(1)));
     setDeliveryFee(fee);
   };
 
   useEffect(() => {
-    const shouldCalculate = cep.length === 8 && (street || district || number);
-    if (!shouldCalculate) return;
-
-    const destinationAddress = `${street}${number ? ` ${number}` : ""}${district ? `, ${district}` : ""}${cep ? `, ${cep}` : ""}`.trim();
-    updateDeliveryFee(destinationAddress);
-  }, [settings.storeAddress, settings.storeCep, street, number, district, cep]);
+    if (!open) return;
+    const hasCep = cep.length === 8;
+    const hasGps = Boolean(geoData);
+    if (!hasCep && !hasGps) return;
+    void updateDeliveryFee();
+  }, [open, settings, street, district, city, state, cep, geoData]);
 
   const handleCepChange = async (value: string) => {
     const cleaned = value.replace(/\D/g, "").slice(0, 8);
     setCep(cleaned);
 
     if (cleaned.length !== 8) {
-      setDistanceKm(null);
-      setDeliveryFee(0);
+      setCity("");
+      setState("");
+      if (!geoData) {
+        setDistanceKm(null);
+        setDeliveryFee(0);
+      }
       return;
     }
 
     setCepLoading(true);
     let streetValue = street;
     let districtValue = district;
+    let cityValue = city;
+    let stateValue = state;
 
     try {
-      const response = await fetch(`https://viacep.com.br/ws/${cleaned}/json/`);
-      const data = await response.json();
-
-      if (data && !data.erro) {
-        streetValue = data.logradouro || "";
-        districtValue = data.bairro || "";
+      const data = await resolveCepAddress(cleaned);
+      if (data) {
+        streetValue = data.street || "";
+        districtValue = data.district || "";
+        cityValue = data.city || "";
+        stateValue = data.state || "";
         setStreet(streetValue);
         setDistrict(districtValue);
+        setCity(cityValue);
+        setState(stateValue);
       }
-    } catch {
-      // ignore
     } finally {
       setCepLoading(false);
     }
 
-    const destinationAddress = `${streetValue}${number ? ` ${number}` : ""}${districtValue ? `, ${districtValue}` : ""}${cleaned ? `, ${cleaned}` : ""}`.trim();
-    await updateDeliveryFee(destinationAddress);
+    await updateDeliveryFee({
+      cep: cleaned,
+      street: streetValue,
+      district: districtValue,
+      city: cityValue,
+      state: stateValue,
+    });
   };
 
   if (!open) return null;
@@ -386,6 +420,8 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
       setStreet("");
       setNumber("");
       setDistrict("");
+      setCity("");
+      setState("");
       setCep("");
       setDistanceKm(null);
       setDeliveryFee(0);

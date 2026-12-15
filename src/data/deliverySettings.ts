@@ -1,6 +1,8 @@
 import { RESTAURANT_CONFIG } from "../config/restaurant";
+import { supabase, isSupabaseConfigured } from "../services/supabase";
 
-export const DELIVERY_SETTINGS_STORAGE_KEY = "restaurant_modelo_delivery_settings";
+export const DELIVERY_SETTINGS_STORAGE_KEY = "tapiocas_bt_delivery_settings";
+const DELIVERY_THEME_ROW_ID = 5;
 
 export type DeliveryRule = {
   id: number;
@@ -34,6 +36,74 @@ const DEFAULT_SETTINGS: DeliverySettings = {
 
 export function getDefaultDeliverySettings(): DeliverySettings {
   return structuredClone(DEFAULT_SETTINGS);
+}
+
+export function getLocalDeliverySettings(): DeliverySettings {
+  if (typeof localStorage === "undefined") return getDefaultDeliverySettings();
+  try {
+    const raw = localStorage.getItem(DELIVERY_SETTINGS_STORAGE_KEY);
+    if (!raw) return getDefaultDeliverySettings();
+    const parsed = JSON.parse(raw) as Partial<DeliverySettings>;
+    return {
+      ...getDefaultDeliverySettings(),
+      ...parsed,
+      rules: Array.isArray(parsed.rules) && parsed.rules.length > 0
+        ? parsed.rules
+        : getDefaultDeliverySettings().rules,
+    };
+  } catch {
+    return getDefaultDeliverySettings();
+  }
+}
+
+export async function fetchDeliverySettings(): Promise<DeliverySettings> {
+  const localFallback = getLocalDeliverySettings();
+  if (!isSupabaseConfigured) return localFallback;
+
+  try {
+    const { data, error } = await supabase
+      .from("site_theme")
+      .select("theme_data")
+      .eq("id", DELIVERY_THEME_ROW_ID)
+      .maybeSingle();
+
+    if (!error && data?.theme_data && typeof data.theme_data === "object") {
+      const merged: DeliverySettings = {
+        ...getDefaultDeliverySettings(),
+        ...(data.theme_data as Partial<DeliverySettings>),
+      };
+      if (!Array.isArray(merged.rules) || merged.rules.length === 0) {
+        merged.rules = getDefaultDeliverySettings().rules;
+      }
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem(DELIVERY_SETTINGS_STORAGE_KEY, JSON.stringify(merged));
+      }
+      return merged;
+    }
+  } catch {
+    // fallback to local
+  }
+
+  return localFallback;
+}
+
+export async function saveDeliverySettings(settings: DeliverySettings): Promise<boolean> {
+  if (typeof localStorage !== "undefined") {
+    localStorage.setItem(DELIVERY_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  }
+
+  if (!isSupabaseConfigured) return true;
+
+  try {
+    const { error } = await supabase.from("site_theme").upsert({
+      id: DELIVERY_THEME_ROW_ID,
+      theme_data: settings,
+      updated_at: new Date().toISOString(),
+    });
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 function getRoundedDistanceKm(distanceKm: number): number {
