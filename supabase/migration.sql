@@ -250,7 +250,13 @@ CREATE POLICY osh_auth_all ON public.order_status_history
   TO authenticated
   USING (public.is_admin());
 
--- Settings: apenas admins
+-- Settings: leitura pública para status da loja, escrita apenas admins
+DROP POLICY IF EXISTS settings_read_all ON public.restaurant_settings;
+CREATE POLICY settings_read_all ON public.restaurant_settings
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
 DROP POLICY IF EXISTS settings_auth_all ON public.restaurant_settings;
 CREATE POLICY settings_auth_all ON public.restaurant_settings
   FOR ALL
@@ -1195,7 +1201,8 @@ GRANT SELECT ON
   public.site_theme,
   public.menu_catalog,
   public.promotions,
-  public.product_availability
+  public.product_availability,
+  public.restaurant_settings
 TO anon, authenticated;
 
 GRANT INSERT ON

@@ -1,10 +1,19 @@
 import { useEffect, useState, useMemo, useRef } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../services/supabase";
 import AdminLayout from "../components/AdminLayout";
 import RevenueGraph from "../components/RevenueGraph";
 import { printOrderReceipt, generateQrCodeDataUrl, extractOrderMapsUrl } from "../services/usbPrinter";
 import BalcaoModal from "../components/BalcaoModal";
 import CadastrarProdutoBalcaoModal from "../components/CadastrarProdutoBalcaoModal";
+import {
+  fetchStoreStatusConfig,
+  getStoreStatusConfig,
+  isStoreCurrentlyOpen,
+  saveStoreStatusConfig,
+  subscribeStoreStatus,
+  type StoreStatusConfig,
+} from "../lib/storeStatus";
 import {
   ShoppingBag,
   TrendingUp,
@@ -160,7 +169,8 @@ function getLocalDateString(d: Date = new Date()): string {
 export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [isOpen, setIsOpen] = useState(true);
+  const [storeStatus, setStoreStatus] = useState<StoreStatusConfig>(() => getStoreStatusConfig());
+  const isOpen = isStoreCurrentlyOpen(storeStatus);
   const [toggling, setToggling] = useState(false);
 
   // Database Ground-Truth state (100% from Supabase)
@@ -242,16 +252,14 @@ export default function AdminDashboard() {
     setRefreshing(true);
 
     try {
-      const [settingsRes, ordersRes, customersRes, comandasRes] = await Promise.all([
-        supabase.from("restaurant_settings").select("is_open").eq("id", 1).single(),
+      const [statusCfg, ordersRes, customersRes, comandasRes] = await Promise.all([
+        fetchStoreStatusConfig(),
         supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(300),
         supabase.from("customers").select("id", { count: "exact", head: true }),
         supabase.from("comandas").select("id", { count: "exact", head: true }).eq("status", "open"),
       ]);
 
-      if (settingsRes.data) {
-        setIsOpen(Boolean(settingsRes.data.is_open));
-      }
+      setStoreStatus(statusCfg);
 
       if (!comandasRes.error) {
         setOpenComandasCount(comandasRes.count ?? 0);
@@ -276,6 +284,10 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     loadData();
+    const unsubStore = subscribeStoreStatus((latest) => {
+      setStoreStatus(latest);
+    });
+    return () => unsubStore();
   }, []);
 
   // ── Supabase Realtime Subscription: listens to INSERT, UPDATE, DELETE ──
@@ -338,16 +350,24 @@ export default function AdminDashboard() {
     return () => window.clearInterval(interval);
   }, []);
 
-  // ── Toggle restaurant status ──
+  // ── Toggle restaurant status (tempo real no cardápio e no Supabase) ──
   const toggleOpen = async () => {
     setToggling(true);
     const nextState = !isOpen;
-    const { error } = await supabase.from("restaurant_settings").update({ is_open: nextState }).eq("id", 1);
-    if (!error) {
-      setIsOpen(nextState);
-      showToast(nextState ? "Restaurante aberto para pedidos!" : "Restaurante pausado / fechado.");
-    } else {
-      alert("Erro ao alterar status da loja: " + error.message);
+    const res = await saveStoreStatusConfig({
+      ...storeStatus,
+      mode: "manual",
+      manualOpen: nextState,
+    });
+    setStoreStatus(res.config);
+    if (res.savedRemote) {
+      showToast(
+        nextState
+          ? "Loja aberta! Itens liberados no cardápio em tempo real."
+          : "Loja fechada! Cardápio exibindo 'Loja Fechada' e itens indisponíveis."
+      );
+    } else if (res.errorMessage) {
+      alert("Erro ao alterar status da loja: " + res.errorMessage);
     }
     setToggling(false);
   };
@@ -648,23 +668,32 @@ export default function AdminDashboard() {
             <span>Cadastrar Produto de Balcão</span>
           </button>
 
-          {/* Status restaurante */}
+          {/* Horários de Funcionamento */}
+          <Link
+            to="/admin/horarios"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white transition-all text-xs font-bold"
+          >
+            <Clock size={15} className="text-[#FF7A00]" />
+            <span>Horários de Funcionamento</span>
+          </Link>
+
+          {/* Status restaurante: Abrir Loja / Fechar Loja */}
           <button
             onClick={toggleOpen}
             disabled={toggling}
             className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-lg ${
               isOpen
-                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 shadow-emerald-950/20"
-                : "bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20 shadow-rose-950/20"
+                ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-rose-500/20 hover:border-rose-500/40 hover:text-rose-300 shadow-emerald-950/20"
+                : "bg-rose-500/15 border-rose-500/35 text-rose-300 hover:bg-emerald-500/20 hover:border-emerald-500/40 hover:text-emerald-300 shadow-rose-950/20"
             }`}
           >
             {isOpen ? (
               <>
-                <ToggleRight size={18} /> Aberto
+                <ToggleRight size={18} /> Fechar Loja
               </>
             ) : (
               <>
-                <ToggleLeft size={18} /> Pausado
+                <ToggleLeft size={18} /> Abrir Loja
               </>
             )}
           </button>

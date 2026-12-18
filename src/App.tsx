@@ -12,6 +12,7 @@ import AdminProdutos from "./pages/AdminProdutos";
 import AdminCardapio from "./pages/AdminCardapio";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminAparencia from "./pages/AdminAparencia";
+import AdminHorarios from "./pages/AdminHorarios";
 import GarcomComandas from "./pages/GarcomComandas";
 import { ThemeProvider } from "./context/ThemeContext";
 
@@ -215,6 +216,15 @@ function App() {
           element={
             <ProtectedRoute>
               <AdminLocalidade />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/horarios"
+          element={
+            <ProtectedRoute>
+              <AdminHorarios />
             </ProtectedRoute>
           }
         />

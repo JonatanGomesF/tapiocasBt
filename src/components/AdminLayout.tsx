@@ -15,6 +15,7 @@ import {
   MapPin,
   Printer,
   Utensils,
+  Clock,
 } from "lucide-react";
 
 type Props = { children: React.ReactNode };
@@ -27,6 +28,7 @@ const navItems = [
   { to: "/admin/promocoes", label: "Promoções",   Icon: Tag             },
   { to: "/admin/estoque",   label: "Estoque",     Icon: Package         },
   { to: "/admin/localidade", label: "Localidade", Icon: MapPin          },
+  { to: "/admin/horarios",   label: "Horários de Funcionamento", Icon: Clock },
   { to: "/admin/impressora", label: "Impressora", Icon: Printer         },
 ];
 

@@ -5,9 +5,15 @@ type ProductCardProps = {
   product: Product;
   onAddToCart: (product: Product) => void;
   onOpenProduct: (product: Product) => void;
+  unavailableLabel?: string;
 };
 
-export default function ProductCard({ product, onAddToCart, onOpenProduct }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  onAddToCart,
+  onOpenProduct,
+  unavailableLabel = "Pausado",
+}: ProductCardProps) {
   const isAvailable = product.available !== false;
 
   return (
@@ -36,11 +42,11 @@ export default function ProductCard({ product, onAddToCart, onOpenProduct }: Pro
           </div>
         )}
 
-        {/* Pausado badge */}
+        {/* Pausado / Indisponível badge */}
         {!isAvailable && (
           <div className="absolute top-3 right-3 bg-red-600/95 backdrop-blur-xs text-white text-[9px] font-black px-2.5 py-1 rounded-full shadow-lg uppercase tracking-wider flex items-center gap-1 z-10">
             <PauseCircle size={11} />
-            <span>Pausado</span>
+            <span>{unavailableLabel}</span>
           </div>
         )}
 

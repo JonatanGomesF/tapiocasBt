@@ -10,6 +10,12 @@ import {
 import { useTheme } from "../context/ThemeContext";
 import { RESTAURANT_CONFIG, buildWhatsAppUrl } from "../config/restaurant";
 import { geocodeLocation, haversineDistanceKm, resolveCepAddress } from "../lib/distance";
+import {
+  fetchStoreStatusConfig,
+  getStoreStatusConfig,
+  isStoreCurrentlyOpen,
+  subscribeStoreStatus,
+} from "../lib/storeStatus";
 import { X, CheckCircle, MessageSquare, MapPin } from "lucide-react";
 
 type Props = {
@@ -38,6 +44,9 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
   const [isSuccess, setIsSuccess] = useState(false);
   const [settings, setSettings] = useState<DeliverySettings>(getLocalDeliverySettings);
   const [cepLoading, setCepLoading] = useState(false);
+  const [storeOpen, setStoreOpen] = useState<boolean>(() =>
+    isStoreCurrentlyOpen(getStoreStatusConfig())
+  );
 
   // ── GPS Geolocation State ──
   type GeoLocationData = {
@@ -119,8 +128,15 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
     fetchDeliverySettings().then((loaded) => {
       if (active) setSettings(loaded);
     });
+    fetchStoreStatusConfig().then((status) => {
+      if (active) setStoreOpen(isStoreCurrentlyOpen(status));
+    });
+    const unsubscribeStatus = subscribeStoreStatus((status) => {
+      if (active) setStoreOpen(isStoreCurrentlyOpen(status));
+    });
     return () => {
       active = false;
+      unsubscribeStatus();
     };
   }, [open]);
 
@@ -249,6 +265,11 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
   if (!open) return null;
 
   const send = async () => {
+    if (!storeOpen) {
+      alert("A loja está fechada no momento e não está aceitando pedidos.");
+      return;
+    }
+
     if (!name || !phone || !street || !number) {
       alert("Por favor, preencha os campos obrigatórios: Nome, WhatsApp, Rua e Número.");
       return;
@@ -387,7 +408,9 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
       msg += `  Subtotal: R$ ${(item.price * item.quantity).toFixed(2)}\n\n`;
     });
 
-    msg += `*Taxa de entrega:* R$ ${deliveryFee.toFixed(2)}\n`;
+    if (deliveryFee > 0) {
+      msg += `*Taxa de entrega:* R$ ${deliveryFee.toFixed(2)}\n`;
+    }
     msg += `*Total:* R$ ${totalWithDelivery.toFixed(2)}\n`;
     msg += `*Pagamento:* ${payment}`;
 
@@ -672,10 +695,12 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
               <span>Subtotal</span>
               <span>R$ {totalPrice.toFixed(2)}</span>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-stone-600 font-semibold">
-              <span>Taxa de entrega</span>
-              <span>{deliveryFee > 0 ? `R$ ${deliveryFee.toFixed(2)}` : "Grátis"}</span>
-            </div>
+            {deliveryFee > 0 && (
+              <div className="flex items-center justify-between text-[11px] text-stone-600 font-semibold">
+                <span>Taxa de entrega</span>
+                <span>R$ {deliveryFee.toFixed(2)}</span>
+              </div>
+            )}
             {distanceKm !== null && (
               <div className="flex items-center gap-2 text-[10px] text-primary font-semibold">
                 <MapPin size={12} />

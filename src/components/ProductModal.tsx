@@ -8,9 +8,16 @@ type Props = {
   product: Product | null;
   onClose: () => void;
   onAddToCart: (product: any) => void;
+  storeOpen?: boolean;
 };
 
-export default function ProductModal({ open, product, onClose, onAddToCart }: Props) {
+export default function ProductModal({
+  open,
+  product,
+  onClose,
+  onAddToCart,
+  storeOpen = true,
+}: Props) {
   const [quantity, setQuantity] = useState(1);
   const [observation, setObservation] = useState("");
   const [selectedExtras, setSelectedExtras] = useState<(string | number)[]>([]);
@@ -63,7 +70,7 @@ export default function ProductModal({ open, product, onClose, onAddToCart }: Pr
     });
   }
 
-  const isAvailable = product.available !== false;
+  const isAvailable = storeOpen && product.available !== false;
 
   const extrasPrice = productExtras
     .filter((e) => selectedExtras.some((x) => String(x) === String(e.id)))
@@ -142,7 +149,7 @@ export default function ProductModal({ open, product, onClose, onAddToCart }: Pr
             <p className="text-[13px] text-gray-500 mt-1 leading-relaxed">{product.description}</p>
             {!isAvailable && (
               <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-2 text-red-700 text-xs font-black uppercase tracking-[0.16em]">
-                ESGOTADO
+                {storeOpen ? "ESGOTADO" : "LOJA FECHADA"}
               </div>
             )}
           </div>
@@ -288,7 +295,13 @@ export default function ProductModal({ open, product, onClose, onAddToCart }: Pr
                 : "bg-gray-300 text-gray-500 cursor-not-allowed"
             }`}
           >
-            <span>{isAvailable ? "Adicionar ao carrinho" : "Item pausado no momento"}</span>
+            <span>
+              {isAvailable
+                ? "Adicionar ao carrinho"
+                : storeOpen
+                ? "Item pausado no momento"
+                : "Loja fechada no momento"}
+            </span>
             {isAvailable && (
               <span className="flex items-center gap-1.5">
                 <span className="opacity-60 text-xs">•</span>

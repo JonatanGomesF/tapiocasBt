@@ -25,10 +25,18 @@ import {
   type MenuCatalog,
 } from "../lib/menuCatalog";
 import type { Product } from "../data/products";
-import { Phone, Clock, MapPin, Sparkles, MessageCircle, ChevronUp, ShieldCheck, Heart, Navigation, ExternalLink, PauseCircle } from "lucide-react";
+import { Phone, MapPin, Sparkles, MessageCircle, ChevronUp, ShieldCheck, Heart, Navigation, ExternalLink, PauseCircle, Lock } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { RESTAURANT_CONFIG, buildWhatsAppUrl } from "../config/restaurant";
 import { smoothScrollTo } from "../lib/smoothScroll";
+import {
+  STORE_STATUS_EVENT,
+  fetchStoreStatusConfig,
+  getStoreStatusConfig,
+  isStoreCurrentlyOpen,
+  subscribeStoreStatus,
+  type StoreStatusConfig,
+} from "../lib/storeStatus";
 
 // Assets locais (Tapiocas BT)
 import docesImg from "../assets/tapiocas/nutella-morango.jpg";
@@ -49,7 +57,11 @@ export default function Home() {
   const [categoryAvailability, setCategoryAvailability] = useState<CategoryAvailabilityMap>(() =>
     getCategoryAvailability()
   );
+  const [storeStatus, setStoreStatus] = useState<StoreStatusConfig>(() => getStoreStatusConfig());
+  const [now, setNow] = useState(() => new Date());
   const [modalOpen, setModalOpen] = useState(false);
+
+  const storeOpen = useMemo(() => isStoreCurrentlyOpen(storeStatus, now), [storeStatus, now]);
 
   const availableProducts = useMemo(() => {
     return catalog.products.map((product) => {
@@ -64,10 +76,10 @@ export default function Home() {
           : product.available !== false;
       return {
         ...product,
-        available: categoryAvailable && productAvailable,
+        available: storeOpen && categoryAvailable && productAvailable,
       };
     });
-  }, [catalog.products, catalog.categories, availability, categoryAvailability]);
+  }, [catalog.products, catalog.categories, availability, categoryAvailability, storeOpen]);
 
   const liveSelectedProduct = useMemo(() => {
     if (!selectedProduct) return null;
@@ -103,8 +115,16 @@ export default function Home() {
       setCatalog(latest);
       setCatalogReady(true);
     });
+    const updateStoreStatus = (e?: Event) => {
+      const detail = (e as CustomEvent<StoreStatusConfig> | undefined)?.detail;
+      setStoreStatus(detail || getStoreStatusConfig());
+    };
+    const unsubscribeStoreStatus = subscribeStoreStatus((latest) => {
+      if (!active) return;
+      setStoreStatus(latest);
+    });
 
-    // Busca o cardápio atualizado e disponibilidade leve do Supabase
+    // Busca o cardápio atualizado, disponibilidade e status da loja do Supabase
     fetchMenuCatalog().then((latest) => {
       if (!active) return;
       setCatalog(latest);
@@ -115,8 +135,15 @@ export default function Home() {
       setAvailability(snap.products);
       setCategoryAvailability(snap.categories);
     });
+    fetchStoreStatusConfig().then((latest) => {
+      if (!active) return;
+      setStoreStatus(latest);
+    });
 
-    // Heartbeat leve a cada 3.5 segundos: verifica só o updated_at do catálogo (~120 bytes) + disponibilidade (< 1KB)
+    // Heartbeat leve a cada 3.5 segundos + relógio para modo automático
+    const clockTick = setInterval(() => {
+      if (active) setNow(new Date());
+    }, 15000);
     const heartbeat = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       fetchMenuCatalogIfChanged().then((latest) => {
@@ -128,6 +155,10 @@ export default function Home() {
         if (!active) return;
         setAvailability(snap.products);
         setCategoryAvailability(snap.categories);
+      });
+      fetchStoreStatusConfig().then((latest) => {
+        if (!active) return;
+        setStoreStatus(latest);
       });
     }, 3500);
 
@@ -143,6 +174,10 @@ export default function Home() {
           setAvailability(snap.products);
           setCategoryAvailability(snap.categories);
         });
+        fetchStoreStatusConfig().then((latest) => {
+          if (!active) return;
+          setStoreStatus(latest);
+        });
       }
     };
 
@@ -150,20 +185,26 @@ export default function Home() {
     document.addEventListener("visibilitychange", handleFocusSync);
     window.addEventListener("storage", updateCatalog);
     window.addEventListener("storage", updateAvailability);
+    window.addEventListener("storage", updateStoreStatus);
     window.addEventListener(MENU_CATALOG_EVENT, updateCatalog);
     window.addEventListener(PRODUCT_AVAILABILITY_EVENT, updateAvailability);
+    window.addEventListener(STORE_STATUS_EVENT, updateStoreStatus);
 
     return () => {
       active = false;
       clearInterval(heartbeat);
+      clearInterval(clockTick);
       window.removeEventListener("focus", handleFocusSync);
       document.removeEventListener("visibilitychange", handleFocusSync);
       window.removeEventListener("storage", updateCatalog);
       window.removeEventListener("storage", updateAvailability);
+      window.removeEventListener("storage", updateStoreStatus);
       window.removeEventListener(MENU_CATALOG_EVENT, updateCatalog);
       window.removeEventListener(PRODUCT_AVAILABILITY_EVENT, updateAvailability);
+      window.removeEventListener(STORE_STATUS_EVENT, updateStoreStatus);
       unsubscribeAvailability();
       unsubscribeCatalog();
+      unsubscribeStoreStatus();
     };
   }, []);
 
@@ -211,6 +252,14 @@ export default function Home() {
       
       {/* Hero section */}
       <section id="inicio">
+        {!storeOpen && (
+          <div className="w-full bg-red-600 text-white py-2.5 px-4 text-center shadow-md">
+            <div className="max-w-5xl mx-auto flex items-center justify-center gap-2 text-xs sm:text-sm font-black uppercase tracking-wider">
+              <Lock size={15} className="flex-shrink-0" />
+              <span>Loja Fechada — No momento não estamos aceitando pedidos</span>
+            </div>
+          </div>
+        )}
         <Hero />
         <PromotionBanner />
       </section>
@@ -330,19 +379,6 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Horário de Atendimento */}
-              <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                <p className="text-[11px] font-black uppercase tracking-wider text-[#0C2340]">Horário de Atendimento</p>
-                <div className="space-y-1 text-xs text-slate-600 font-medium">
-                  {settings.contactHours.split("\n").filter(Boolean).map((line, idx) => (
-                    <p key={idx} className="flex items-center gap-2">
-                      <Clock size={14} className={idx % 2 === 0 ? "text-[#FF7A00]" : "text-[#00A8E8]"} />
-                      <span>{line}</span>
-                    </p>
-                  ))}
-                </div>
-              </div>
-
               {/* Botões de Ação */}
               <div className="pt-3 flex flex-col sm:flex-row items-center gap-3">
                 {(() => {
@@ -428,6 +464,22 @@ export default function Home() {
           </p>
         </div>
 
+        {!storeOpen && (
+          <div className="mb-10 rounded-3xl border-2 border-red-200 bg-red-50 px-6 py-5 flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left shadow-sm">
+            <div className="w-11 h-11 rounded-2xl bg-red-600 text-white flex items-center justify-center flex-shrink-0 shadow-md">
+              <Lock size={20} />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-black text-red-700 uppercase tracking-wide">
+                Loja Fechada
+              </h3>
+              <p className="text-xs sm:text-sm text-red-600 font-semibold mt-0.5">
+                No momento nossa loja está fechada e todos os itens estão temporariamente indisponíveis.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-14">
           {!catalogReady ? (
             <div className="grid gap-4 grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -475,6 +527,7 @@ export default function Home() {
                     return (
                       <ProductCard
                         key={product.id}
+                        unavailableLabel={storeOpen ? "Pausado" : "Indisponível"}
                         product={{
                           ...product,
                           promotionActive: !!promotion,
@@ -501,6 +554,7 @@ export default function Home() {
       <ProductModal
         open={modalOpen}
         product={liveSelectedProduct}
+        storeOpen={storeOpen}
         onClose={() => {
           setModalOpen(false);
           setSelectedProduct(null);
@@ -574,18 +628,6 @@ export default function Home() {
                 <div>
                   <p className="text-[10px] text-white/70 uppercase tracking-widest font-black">Telefone / WhatsApp</p>
                   <p className="text-base font-bold">{settings.contactPhone}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5 bg-black/10 p-3.5 rounded-xl backdrop-blur-xs">
-                <Clock size={20} className="text-white mt-0.5 flex-shrink-0" />
-                <div>
-                  <p className="text-[10px] text-white/70 uppercase tracking-widest font-black">Horário de Atendimento</p>
-                  {settings.contactHours.split("\n").map((line, idx) => (
-                    <p key={idx} className="text-xs font-semibold">
-                      {line}
-                    </p>
-                  ))}
                 </div>
               </div>
             </div>
