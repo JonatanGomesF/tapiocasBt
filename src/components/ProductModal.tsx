@@ -1,19 +1,30 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { Product, ProductExtra } from "../data/products";
+import type { Product as CartProduct } from "../context/CartContext";
 import { getDefaultExtrasForProduct } from "../data/extras";
-import { X, Plus, Minus, Check, ChevronRight } from "lucide-react";
+import { X, Plus, Minus, Check, ChevronRight, Search } from "lucide-react";
+
+type PizzaSizeKey = "media" | "grande" | "familia";
+
+const PIZZA_SIZE_OPTIONS: { key: PizzaSizeKey; label: string; slices: string }[] = [
+  { key: "media", label: "Média", slices: "6 pedaços" },
+  { key: "grande", label: "Grande", slices: "8 pedaços" },
+  { key: "familia", label: "Família", slices: "12 pedaços" },
+];
 
 type Props = {
   open: boolean;
   product: Product | null;
+  catalogProducts?: Product[];
   onClose: () => void;
-  onAddToCart: (product: any) => void;
+  onAddToCart: (product: CartProduct) => void;
   storeOpen?: boolean;
 };
 
 export default function ProductModal({
   open,
   product,
+  catalogProducts = [],
   onClose,
   onAddToCart,
   storeOpen = true,
@@ -22,6 +33,10 @@ export default function ProductModal({
   const [observation, setObservation] = useState("");
   const [selectedExtras, setSelectedExtras] = useState<(string | number)[]>([]);
   const [activeExtraCategory, setActiveExtraCategory] = useState("Adicionais");
+  const [selectedSize, setSelectedSize] = useState<PizzaSizeKey>("grande");
+  const [halfAndHalf, setHalfAndHalf] = useState(false);
+  const [secondFlavorId, setSecondFlavorId] = useState<number | null>(null);
+  const [secondFlavorSearch, setSecondFlavorSearch] = useState("");
   const [visible, setVisible] = useState(false);
   const openedProductIdRef = useRef<number | null>(null);
 
@@ -38,28 +53,38 @@ export default function ProductModal({
   }, [productExtras]);
 
   useEffect(() => {
-    if (open && product) {
-      // Reseta a seleção apenas quando um novo produto é aberto ou a modal acabou de abrir
-      if (openedProductIdRef.current !== product.id) {
-        openedProductIdRef.current = product.id;
-        setQuantity(1);
-        setObservation("");
-        setSelectedExtras([]);
+    const rafId = requestAnimationFrame(() => {
+      if (open && product) {
+        if (openedProductIdRef.current !== product.id) {
+          openedProductIdRef.current = product.id;
+          setQuantity(1);
+          setObservation("");
+          setSelectedExtras([]);
+          setSelectedSize("grande");
+          setHalfAndHalf(false);
+          setSecondFlavorId(null);
+          setSecondFlavorSearch("");
 
-        const initialExtras = product.extras !== undefined
-          ? product.extras.filter((e) => e.available !== false)
-          : getDefaultExtrasForProduct(product.categoryId || product.name).filter((e) => e.available !== false);
+          const initialExtras =
+            product.extras !== undefined
+              ? product.extras.filter((e) => e.available !== false)
+              : getDefaultExtrasForProduct(product.categoryId || product.name).filter(
+                  (e) => e.available !== false
+                );
 
-        const cats = Array.from(new Set(initialExtras.map((e) => e.category?.trim() || "Adicionais")));
-        setActiveExtraCategory(cats[0] ?? "Adicionais");
+          const cats = Array.from(
+            new Set(initialExtras.map((e) => e.category?.trim() || "Adicionais"))
+          );
+          setActiveExtraCategory(cats[0] ?? "Adicionais");
+        }
+        setVisible(true);
+      } else {
+        openedProductIdRef.current = null;
+        setVisible(false);
       }
-      // Small delay so CSS transition plays
-      requestAnimationFrame(() => setVisible(true));
-    } else {
-      openedProductIdRef.current = null;
-      setVisible(false);
-    }
-  }, [open, product?.id]);
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [open, product]);
 
   if (!open || !product) return null;
 
@@ -72,11 +97,65 @@ export default function ProductModal({
 
   const isAvailable = storeOpen && product.available !== false;
 
+  const isConfigurablePizza = Boolean(
+    product.isPizza &&
+      product.pizzaPrices &&
+      !product.promotionActive &&
+      product.categoryId !== "promocoes"
+  );
+
+  const secondFlavorCandidates = isConfigurablePizza
+    ? catalogProducts.filter(
+        (p) =>
+          p.id !== product.id &&
+          Boolean(p.isPizza && p.pizzaPrices && !p.promotionActive && p.categoryId !== "promocoes") &&
+          p.available !== false
+      )
+    : [];
+
+  const filteredSecondFlavors = secondFlavorSearch.trim()
+    ? secondFlavorCandidates.filter((p) =>
+        p.name.toLowerCase().includes(secondFlavorSearch.trim().toLowerCase())
+      )
+    : secondFlavorCandidates;
+
+  const secondFlavor =
+    isConfigurablePizza && halfAndHalf && secondFlavorId != null
+      ? secondFlavorCandidates.find((p) => p.id === secondFlavorId) ?? null
+      : null;
+
+  const selectedSizeMeta =
+    PIZZA_SIZE_OPTIONS.find((s) => s.key === selectedSize) ?? PIZZA_SIZE_OPTIONS[1];
+
+  const flavor1Price =
+    isConfigurablePizza && product.pizzaPrices
+      ? Number(product.pizzaPrices[selectedSize] ?? product.price)
+      : Number(product.promotionalPrice ?? product.price);
+
+  const flavor2Price =
+    isConfigurablePizza && halfAndHalf && secondFlavor?.pizzaPrices
+      ? Number(secondFlavor.pizzaPrices[selectedSize] ?? secondFlavor.price)
+      : 0;
+
+  const basePrice =
+    isConfigurablePizza && halfAndHalf && secondFlavor
+      ? Number(((flavor1Price + flavor2Price) / 2).toFixed(2))
+      : flavor1Price;
+
+  const needsSecondFlavor = isConfigurablePizza && halfAndHalf && !secondFlavor;
+  const canAddToCart = isAvailable && !needsSecondFlavor;
+  const resolvedSize = isConfigurablePizza
+    ? `${selectedSizeMeta.label} (${selectedSizeMeta.slices})`
+    : product.size;
+  const resolvedName =
+    isConfigurablePizza && halfAndHalf && secondFlavor
+      ? `1/2 ${product.name} + 1/2 ${secondFlavor.name}`
+      : product.name;
+
   const extrasPrice = productExtras
     .filter((e) => selectedExtras.some((x) => String(x) === String(e.id)))
     .reduce((t, e) => t + Number(e.price || 0), 0);
 
-  const basePrice = product.promotionalPrice ?? product.price;
   const finalPrice = (basePrice + extrasPrice) * quantity;
 
   const handleClose = () => {
@@ -118,7 +197,7 @@ export default function ProductModal({
           {/* Size + promo badge */}
           <div className="absolute top-4 left-4 flex gap-2">
             <span className="bg-black/50 backdrop-blur-sm text-white text-[10px] font-black px-3 py-1 rounded-full">
-              {product.size}
+              {resolvedSize}
             </span>
             {product.promotionActive && (
               <span className="bg-primary text-white text-[10px] font-black px-3 py-1 rounded-full shadow-md">
@@ -139,10 +218,10 @@ export default function ProductModal({
                 {product.promotionActive ? (
                   <>
                     <p className="text-xs text-gray-400 line-through">R$ {product.price.toFixed(2)}</p>
-                    <p className="text-lg font-black text-primary">R$ {product.promotionalPrice?.toFixed(2)}</p>
+                    <p className="text-lg font-black text-primary">R$ {basePrice.toFixed(2)}</p>
                   </>
                 ) : (
-                  <p className="text-lg font-black text-gray-900">R$ {product.price.toFixed(2)}</p>
+                  <p className="text-lg font-black text-gray-900">R$ {basePrice.toFixed(2)}</p>
                 )}
               </div>
             </div>
@@ -153,6 +232,152 @@ export default function ProductModal({
               </div>
             )}
           </div>
+
+          {/* ── Pizza Size & Meio a Meio section ── */}
+          {isConfigurablePizza && product.pizzaPrices && (
+            <div className="px-6 py-4 border-b border-gray-100 space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em]">
+                    Escolha o Tamanho
+                  </h3>
+                  <span className="text-[10px] font-bold text-primary uppercase">Obrigatório</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {PIZZA_SIZE_OPTIONS.map((opt) => {
+                    const sizePrice = Number(product.pizzaPrices![opt.key] ?? product.price);
+                    const active = selectedSize === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setSelectedSize(opt.key)}
+                        className={`rounded-xl p-2.5 text-left border transition-all cursor-pointer ${
+                          active
+                            ? "border-primary bg-orange-50/70 shadow-sm"
+                            : "border-gray-200 bg-gray-50/60 hover:border-gray-300"
+                        }`}
+                      >
+                        <p className={`text-xs font-black ${active ? "text-primary" : "text-gray-800"}`}>
+                          {opt.label}
+                        </p>
+                        <p className="text-[10px] text-gray-400 font-semibold">{opt.slices}</p>
+                        <p className="text-xs font-extrabold text-gray-900 mt-1">
+                          R$ {sizePrice.toFixed(2)}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {secondFlavorCandidates.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-2.5">
+                    <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em]">
+                      Sabores ({selectedSizeMeta.label})
+                    </h3>
+                    <span className="text-[10px] text-gray-400 font-semibold">
+                      Meio a meio: (Sabor 1 + Sabor 2) ÷ 2
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 mb-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHalfAndHalf(false);
+                        setSecondFlavorId(null);
+                      }}
+                      className={`rounded-xl py-2.5 px-3 text-xs font-black border transition-all cursor-pointer ${
+                        !halfAndHalf
+                          ? "border-primary bg-primary text-white shadow-sm"
+                          : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
+                      }`}
+                    >
+                      Inteira (1 Sabor)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHalfAndHalf(true)}
+                      className={`rounded-xl py-2.5 px-3 text-xs font-black border transition-all cursor-pointer ${
+                        halfAndHalf
+                          ? "border-primary bg-primary text-white shadow-sm"
+                          : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
+                      }`}
+                    >
+                      Meio a Meio (2 Sabores)
+                    </button>
+                  </div>
+
+                  {halfAndHalf && (
+                    <div className="space-y-2.5 rounded-2xl border border-orange-200/80 bg-orange-50/40 p-3">
+                      <div className="text-[11px] font-bold text-gray-700">
+                        1º Sabor: <span className="font-black text-gray-900">{product.name}</span>{" "}
+                        <span className="text-gray-500">(R$ {flavor1Price.toFixed(2)})</span>
+                      </div>
+
+                      <div className="relative">
+                        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          type="text"
+                          value={secondFlavorSearch}
+                          onChange={(e) => setSecondFlavorSearch(e.target.value)}
+                          placeholder="Buscar 2º sabor..."
+                          className="w-full rounded-xl border border-gray-200 bg-white pl-8 pr-3 py-2 text-xs text-gray-800 outline-none focus:border-primary"
+                        />
+                      </div>
+
+                      <div className="max-h-44 overflow-y-auto space-y-1.5 pr-1">
+                        {filteredSecondFlavors.map((cand) => {
+                          const candPrice = Number(cand.pizzaPrices?.[selectedSize] ?? cand.price);
+                          const avgPrice = Number(((flavor1Price + candPrice) / 2).toFixed(2));
+                          const picked = secondFlavorId === cand.id;
+                          return (
+                            <button
+                              key={cand.id}
+                              type="button"
+                              onClick={() => setSecondFlavorId(cand.id)}
+                              className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left border transition-all cursor-pointer ${
+                                picked
+                                  ? "border-primary bg-white shadow-sm"
+                                  : "border-gray-100 bg-white/70 hover:border-gray-200"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className={`text-xs font-bold truncate ${picked ? "text-primary" : "text-gray-800"}`}>
+                                  {cand.name}
+                                </p>
+                                <p className="text-[10px] text-gray-400">
+                                  Inteira: R$ {candPrice.toFixed(2)}
+                                </p>
+                              </div>
+                              <span className="shrink-0 text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-lg">
+                                Média R$ {avgPrice.toFixed(2)}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {secondFlavor ? (
+                        <div className="rounded-xl bg-white border border-orange-200 px-3 py-2 text-[11px] font-bold text-gray-700 flex items-center justify-between">
+                          <span>
+                            (R$ {flavor1Price.toFixed(2)} + R$ {flavor2Price.toFixed(2)}) ÷ 2
+                          </span>
+                          <span className="text-primary font-black">= R$ {basePrice.toFixed(2)}</span>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] font-bold text-amber-700">
+                          Selecione o 2º sabor acima para calcular o valor.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* ── Extras section ── */}
           {productExtras.length > 0 && (
@@ -273,7 +498,7 @@ export default function ProductModal({
           {/* Add to cart button */}
           <button
             onClick={() => {
-              if (!isAvailable) return;
+              if (!canAddToCart) return;
               window.dispatchEvent(
                 new CustomEvent("add-to-cart-animation", {
                   detail: { x: window.innerWidth / 2, y: window.innerHeight - 80, image: product.image },
@@ -281,28 +506,34 @@ export default function ProductModal({
               );
               onAddToCart({
                 ...product,
+                productId: product.id,
+                name: resolvedName,
+                size: resolvedSize,
                 quantity,
                 observation,
                 extras: productExtras.filter((e) => selectedExtras.some((id) => String(id) === String(e.id))),
                 price: basePrice + extrasPrice,
+                promotionalPrice: undefined,
               });
               handleClose();
             }}
-            disabled={!isAvailable}
+            disabled={!canAddToCart}
             className={`flex-1 py-3.5 px-5 rounded-xl font-black text-sm flex items-center justify-between transition-all duration-300 ${
-              isAvailable
+              canAddToCart
                 ? "bg-primary hover:bg-primary-hover text-white shadow-lg shadow-orange-950/10 hover:shadow-orange-950/25 hover:-translate-y-0.5 active:scale-98 cursor-pointer group"
                 : "bg-gray-300 text-gray-500 cursor-not-allowed"
             }`}
           >
             <span>
-              {isAvailable
-                ? "Adicionar ao carrinho"
-                : storeOpen
-                ? "Item pausado no momento"
-                : "Loja fechada no momento"}
+              {!isAvailable
+                ? storeOpen
+                  ? "Item pausado no momento"
+                  : "Loja fechada no momento"
+                : needsSecondFlavor
+                ? "Escolha o 2º sabor"
+                : "Adicionar ao carrinho"}
             </span>
-            {isAvailable && (
+            {canAddToCart && (
               <span className="flex items-center gap-1.5">
                 <span className="opacity-60 text-xs">•</span>
                 <span>R$ {finalPrice.toFixed(2)}</span>

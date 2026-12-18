@@ -588,9 +588,11 @@ export default function Home() {
                         unavailableLabel={storeOpen ? "Pausado" : "Indisponível"}
                         product={{
                           ...product,
-                          promotionActive: !!promotion,
+                          promotionActive: !!promotion || !!product.promotionActive,
                           promotionalPrice: promotion
                             ? product.price - promotion.discount
+                            : product.promotionActive
+                            ? product.promotionalPrice
                             : undefined,
                         }}
                         onAddToCart={addToCart}
@@ -612,6 +614,7 @@ export default function Home() {
       <ProductModal
         open={modalOpen}
         product={liveSelectedProduct}
+        catalogProducts={availableProducts}
         storeOpen={storeOpen}
         onClose={() => {
           setModalOpen(false);

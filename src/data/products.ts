@@ -27,6 +27,12 @@ export type ProductExtra = {
   available?: boolean;
 };
 
+export type PizzaPrices = {
+  media: number;
+  grande: number;
+  familia: number;
+};
+
 export type Product = {
   id: number;
   name: string;
@@ -39,6 +45,8 @@ export type Product = {
   available?: boolean;
   categoryId?: string;
   extras?: ProductExtra[];
+  isPizza?: boolean;
+  pizzaPrices?: PizzaPrices;
 };
 
 export const products: Product[] = [

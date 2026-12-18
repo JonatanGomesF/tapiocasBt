@@ -10,6 +10,7 @@ import { getActiveTenantSlug, getTenantStorageKey, subscribeActiveTenant } from 
 
 export type Product = {
   id: number;
+  productId?: number;
   name: string;
   description: string;
   price: number;
@@ -91,10 +92,12 @@ export function CartProvider({ children }: ProviderProps) {
     setCartItems((currentItems) => {
       const serializeExtras = (exts?: { id: number | string }[]) =>
         (exts || []).map((e) => String(e.id)).sort().join(",");
+      const incomingProductId = product.productId ?? product.id;
 
       const existingItem = currentItems.find(
         (item) =>
-          item.id === product.id &&
+          (item.productId ?? item.id) === incomingProductId &&
+          item.name === product.name &&
           item.size === product.size &&
           (item.observation || "") === (product.observation || "") &&
           serializeExtras(item.extras) === serializeExtras(product.extras)
@@ -113,10 +116,17 @@ export function CartProvider({ children }: ProviderProps) {
         );
       }
 
+      const idAlreadyUsed = currentItems.some((item) => item.id === product.id);
+      const lineId = idAlreadyUsed
+        ? Date.now() + Math.floor(Math.random() * 10000)
+        : product.id;
+
       return [
         ...currentItems,
         {
           ...product,
+          id: lineId,
+          productId: incomingProductId,
 
           price:
             product.promotionActive &&

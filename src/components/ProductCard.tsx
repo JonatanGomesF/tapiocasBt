@@ -15,6 +15,15 @@ export default function ProductCard({
   unavailableLabel = "Pausado",
 }: ProductCardProps) {
   const isAvailable = product.available !== false;
+  const hasPizzaSizes = Boolean(
+    product.isPizza &&
+      product.pizzaPrices &&
+      !product.promotionActive &&
+      product.categoryId !== "promocoes"
+  );
+  const startingPrice = hasPizzaSizes && product.pizzaPrices
+    ? Math.min(product.pizzaPrices.media, product.pizzaPrices.grande, product.pizzaPrices.familia)
+    : product.price;
 
   return (
     <article
@@ -79,6 +88,15 @@ export default function ProductCard({
                   R$ {product.promotionalPrice?.toFixed(2)}
                 </span>
               </div>
+            ) : hasPizzaSizes ? (
+              <div>
+                <span className="text-[10px] text-gray-400 font-bold block leading-none">
+                  A partir de
+                </span>
+                <span className="text-base font-black text-gray-900">
+                  R$ {startingPrice.toFixed(2)}
+                </span>
+              </div>
             ) : (
               <span className="text-base font-black text-gray-900">
                 R$ {product.price.toFixed(2)}
@@ -90,6 +108,11 @@ export default function ProductCard({
             onClick={(e) => {
               e.stopPropagation();
               if (!isAvailable) return;
+
+              if (hasPizzaSizes) {
+                onOpenProduct(product);
+                return;
+              }
 
               // Feedback visual no botão
               const btn = e.currentTarget;
