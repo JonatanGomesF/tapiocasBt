@@ -6,7 +6,7 @@ import {
   requireAuthenticatedUser,
   type ApiRequest,
   type ApiResponse,
-} from "./_lib/supabaseAdmin";
+} from "./_lib/supabaseAdmin.js";
 
 type SubscriptionRow = {
   user_id: string;

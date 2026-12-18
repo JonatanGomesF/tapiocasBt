@@ -4,7 +4,7 @@ import {
   resolveTenantAndSubscription,
   type ApiRequest,
   type ApiResponse,
-} from "./_lib/supabaseAdmin";
+} from "./_lib/supabaseAdmin.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "POST") {
@@ -69,6 +69,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const mpData = (await mpResponse.json().catch(() => ({}))) as {
       id?: number | string;
       message?: string;
+      cause?: Array<{ description?: string; code?: string | number }>;
       point_of_interaction?: {
         transaction_data?: {
           qr_code?: string;
@@ -79,8 +80,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     };
 
     if (!mpResponse.ok || !mpData?.id) {
+      const causeMsg = mpData?.cause?.[0]?.description;
       return res.status(502).json({
-        error: mpData?.message || "Erro ao criar pagamento Pix no Mercado Pago.",
+        error: causeMsg || mpData?.message || `Erro ao criar pagamento Pix no Mercado Pago (HTTP ${mpResponse.status}).`,
       });
     }
 
@@ -90,7 +92,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const qrCodeBase64 = tx?.qr_code_base64 || "";
     const ticketUrl = tx?.ticket_url || "";
 
-    await supabaseAdmin.from("subscriptions").upsert(
+    const { error: upsertErr } = await supabaseAdmin.from("subscriptions").upsert(
       {
         user_id: user.id,
         email,
@@ -105,6 +107,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       },
       { onConflict: "user_id" }
     );
+
+    if (upsertErr) {
+      console.error("Erro ao salvar Pix na tabela subscriptions:", upsertErr.message);
+    }
 
     return res.status(200).json({
       paymentId,

@@ -137,7 +137,7 @@ BEGIN
   END IF;
 END $$;
 
--- Garante registro de assinatura ativa inicial para a Tapiocas BT se o usuário já existir no Auth
+-- Garante registro de assinatura com 5 dias de teste para a Tapiocas BT se o usuário já existir no Auth
 DO $$
 DECLARE
   v_tapioca_id UUID;
@@ -153,15 +153,18 @@ BEGIN
       v_uid,
       'betotaniasouza@gmail.com',
       v_tapioca_id,
-      'active',
-      NOW() + INTERVAL '3 days',
-      NOW(),
-      NOW() + INTERVAL '30 days',
+      'trial',
+      NOW() + INTERVAL '5 days',
+      NULL,
+      NULL,
       41.00
     )
     ON CONFLICT (user_id) DO UPDATE SET
-      tenant_id = COALESCE(public.subscriptions.tenant_id, EXCLUDED.tenant_id),
-      email     = EXCLUDED.email;
+      tenant_id     = COALESCE(public.subscriptions.tenant_id, EXCLUDED.tenant_id),
+      email         = EXCLUDED.email,
+      status        = CASE WHEN public.subscriptions.status = 'active' THEN 'active' ELSE 'trial' END,
+      trial_ends_at = CASE WHEN public.subscriptions.status = 'active' THEN public.subscriptions.trial_ends_at ELSE NOW() + INTERVAL '5 days' END,
+      updated_at    = NOW();
   END IF;
 END $$;
 

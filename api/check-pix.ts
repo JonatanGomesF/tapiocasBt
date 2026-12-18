@@ -5,7 +5,7 @@ import {
   resolveTenantAndSubscription,
   type ApiRequest,
   type ApiResponse,
-} from "./_lib/supabaseAdmin";
+} from "./_lib/supabaseAdmin.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "POST") {
