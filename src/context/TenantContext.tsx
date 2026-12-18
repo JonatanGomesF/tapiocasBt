@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { supabase, isSupabaseConfigured } from "../services/supabase";
 import { RESTAURANT_CONFIG } from "../config/restaurant";
 import { setActiveTenant, type ActiveTenantSnapshot } from "../lib/tenantScope";
+import { parseStaffRoute } from "../lib/staffRoutes";
 import { isAdminEmail } from "../services/subscriptionService";
 import type { PublicTenantPayload, TenantRecord } from "../types/database";
 
@@ -19,11 +20,7 @@ interface TenantContextValue {
 const TenantContext = createContext<TenantContextValue | null>(null);
 
 function extractPublicSlug(pathname: string): string | null {
-  if (
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/garcom") ||
-    pathname.startsWith("/master")
-  ) {
+  if (parseStaffRoute(pathname).isStaff) {
     return null;
   }
 
@@ -58,10 +55,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   const [tenantLoading, setTenantLoading] = useState(true);
   const [tenantNotFound, setTenantNotFound] = useState(false);
 
-  const isStaffRoute =
-    location.pathname.startsWith("/admin") ||
-    location.pathname.startsWith("/garcom") ||
-    location.pathname.startsWith("/master");
+  const staffRoute = parseStaffRoute(location.pathname);
+  const isStaffRoute = staffRoute.isStaff;
 
   const publicSlug = extractPublicSlug(location.pathname);
 
@@ -80,7 +75,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (isStaffRoute) {
-        if (location.pathname.startsWith("/master")) {
+        if (staffRoute.kind === "master") {
           setTenant(null);
           setActiveTenant(null);
           setSubscriptionValid(true);
@@ -92,7 +87,27 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         } = await supabase.auth.getSession();
 
         const userEmail = (session?.user?.email || "").trim().toLowerCase();
-        if (!userEmail || isAdminEmail(userEmail)) {
+        if (!userEmail) {
+          // Quando acessa /:slug/admin/login ainda deslogado, carrega identidade daquela loja
+          if (staffRoute.slug) {
+            const { data } = await supabase.rpc("get_public_tenant_by_slug", {
+              p_slug: staffRoute.slug,
+            });
+            const payload = data as PublicTenantPayload | null;
+            if (payload?.found && payload.tenant) {
+              setTenant(payload.tenant);
+              setActiveTenant(payload.tenant);
+              setSubscriptionValid(true);
+              return;
+            }
+          }
+          setTenant(null);
+          setActiveTenant(null);
+          setSubscriptionValid(true);
+          return;
+        }
+
+        if (isAdminEmail(userEmail)) {
           setTenant(null);
           setActiveTenant(null);
           setSubscriptionValid(true);
@@ -192,7 +207,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setTenantLoading(false);
     }
-  }, [isStaffRoute, location.pathname, publicSlug]);
+  }, [isStaffRoute, staffRoute.kind, staffRoute.slug, publicSlug]);
 
   useEffect(() => {
     const id = window.setTimeout(() => {

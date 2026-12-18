@@ -17,6 +17,7 @@ import GarcomComandas from "./pages/GarcomComandas";
 import MasterPanel from "./pages/MasterPanel";
 import { ThemeProvider } from "./context/ThemeContext";
 import { TenantProvider } from "./context/TenantContext";
+import { parseStaffRoute } from "./lib/staffRoutes";
 
 import Cart from "./components/Cart";
 import Navbar from "./components/Navbar";
@@ -24,12 +25,11 @@ import CheckoutDialog from "./components/CheckoutDialog";
 
 import { useCart } from "./context/CartContext";
 
+const STAFF_PREFIXES = ["", "/:slug", "/r/:slug"] as const;
+
 function App() {
   const location = useLocation();
-  const isAdminRoute =
-    location.pathname.startsWith("/admin") ||
-    location.pathname.startsWith("/garcom") ||
-    location.pathname.startsWith("/master");
+  const isAdminRoute = parseStaffRoute(location.pathname).isStaff;
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
@@ -145,123 +145,126 @@ function App() {
           }
         />
 
-        <Route
-          path="/admin/login"
-          element={<AdminLogin />}
-        />
-
-        <Route
-          path="/garcom/login"
-          element={<AdminLogin />}
-        />
-
-        <Route
-          path="/garcom"
-          element={
-            <ProtectedRoute allowedRoles={["admin", "waiter"]}>
-              <GarcomComandas />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/dashboard"
-          element={
-            <ProtectedRoute>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/pedidos"
-          element={
-            <ProtectedRoute>
-              <AdminPedidos />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/cardapio"
-          element={
-            <ProtectedRoute>
-              <AdminCardapio />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/clientes"
-          element={
-            <ProtectedRoute>
-              <AdminClientes />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/promocoes"
-          element={
-            <ProtectedRoute>
-              <AdminPromocoes />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/estoque"
-          element={
-            <ProtectedRoute>
-              <AdminProdutos />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/localidade"
-          element={
-            <ProtectedRoute>
-              <AdminLocalidade />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/horarios"
-          element={
-            <ProtectedRoute>
-              <AdminHorarios />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/impressora"
-          element={
-            <ProtectedRoute>
-              <AdminImpressora />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/aparencia"
-          element={
-            <ProtectedRoute>
-              <AdminAparencia />
-            </ProtectedRoute>
-          }
-        />
+        {STAFF_PREFIXES.flatMap((prefix) => [
+          <Route
+            key={`${prefix}-admin-login`}
+            path={`${prefix}/admin/login`}
+            element={<AdminLogin />}
+          />,
+          <Route
+            key={`${prefix}-garcom-login`}
+            path={`${prefix}/garcom/login`}
+            element={<AdminLogin />}
+          />,
+          <Route
+            key={`${prefix}-garcom`}
+            path={`${prefix}/garcom`}
+            element={
+              <ProtectedRoute allowedRoles={["admin", "waiter"]}>
+                <GarcomComandas />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin`}
+            path={`${prefix}/admin`}
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-dashboard`}
+            path={`${prefix}/admin/dashboard`}
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-pedidos`}
+            path={`${prefix}/admin/pedidos`}
+            element={
+              <ProtectedRoute>
+                <AdminPedidos />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-cardapio`}
+            path={`${prefix}/admin/cardapio`}
+            element={
+              <ProtectedRoute>
+                <AdminCardapio />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-clientes`}
+            path={`${prefix}/admin/clientes`}
+            element={
+              <ProtectedRoute>
+                <AdminClientes />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-promocoes`}
+            path={`${prefix}/admin/promocoes`}
+            element={
+              <ProtectedRoute>
+                <AdminPromocoes />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-estoque`}
+            path={`${prefix}/admin/estoque`}
+            element={
+              <ProtectedRoute>
+                <AdminProdutos />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-localidade`}
+            path={`${prefix}/admin/localidade`}
+            element={
+              <ProtectedRoute>
+                <AdminLocalidade />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-horarios`}
+            path={`${prefix}/admin/horarios`}
+            element={
+              <ProtectedRoute>
+                <AdminHorarios />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-impressora`}
+            path={`${prefix}/admin/impressora`}
+            element={
+              <ProtectedRoute>
+                <AdminImpressora />
+              </ProtectedRoute>
+            }
+          />,
+          <Route
+            key={`${prefix}-admin-aparencia`}
+            path={`${prefix}/admin/aparencia`}
+            element={
+              <ProtectedRoute>
+                <AdminAparencia />
+              </ProtectedRoute>
+            }
+          />,
+        ])}
       </Routes>
 
       {/* Cart Drawer Background Overlay */}

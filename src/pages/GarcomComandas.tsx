@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import BalcaoModal from "../components/BalcaoModal";
 import { supabase } from "../services/supabase";
 import { fetchStaffProfileByEmail, type StaffRole } from "../services/staffAuth";
+import { parseStaffRoute } from "../lib/staffRoutes";
 
 export default function GarcomComandas() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const staffRoute = parseStaffRoute(location.pathname);
   const [staffRole, setStaffRole] = useState<StaffRole>("waiter");
   const [staffLabel, setStaffLabel] = useState<string>("");
 
@@ -25,7 +28,7 @@ export default function GarcomComandas() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    navigate("/garcom/login");
+    navigate(staffRoute.loginPath);
   };
 
   return (
@@ -38,7 +41,7 @@ export default function GarcomComandas() {
         onLogout={handleLogout}
         onClose={() => {
           if (staffRole === "admin") {
-            navigate("/admin");
+            navigate(staffRoute.adminBase);
           }
         }}
       />

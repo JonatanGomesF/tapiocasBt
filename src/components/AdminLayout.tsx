@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabase";
 import { useTheme } from "../context/ThemeContext";
 import { useTenant } from "../context/TenantContext";
+import { parseStaffRoute } from "../lib/staffRoutes";
 import { RESTAURANT_CONFIG } from "../config/restaurant";
 import {
   LayoutDashboard,
@@ -22,16 +23,16 @@ import {
 
 type Props = { children: React.ReactNode };
 
-const navItems = [
-  { to: "/admin",           label: "Dashboard",  Icon: LayoutDashboard },
-  { to: "/admin/pedidos",   label: "Pedidos",     Icon: ShoppingBag     },
-  { to: "/admin/cardapio",  label: "Cardapio",    Icon: Utensils        },
-  { to: "/admin/clientes",  label: "Clientes",    Icon: Users           },
-  { to: "/admin/promocoes", label: "Promoções",   Icon: Tag             },
-  { to: "/admin/estoque",   label: "Estoque",     Icon: Package         },
-  { to: "/admin/localidade", label: "Localidade", Icon: MapPin          },
-  { to: "/admin/horarios",   label: "Horários de Funcionamento", Icon: Clock },
-  { to: "/admin/impressora", label: "Impressora", Icon: Printer         },
+const navPaths = [
+  { suffix: "",           label: "Dashboard",  Icon: LayoutDashboard },
+  { suffix: "/pedidos",   label: "Pedidos",     Icon: ShoppingBag     },
+  { suffix: "/cardapio",  label: "Cardapio",    Icon: Utensils        },
+  { suffix: "/clientes",  label: "Clientes",    Icon: Users           },
+  { suffix: "/promocoes", label: "Promoções",   Icon: Tag             },
+  { suffix: "/estoque",   label: "Estoque",     Icon: Package         },
+  { suffix: "/localidade", label: "Localidade", Icon: MapPin          },
+  { suffix: "/horarios",   label: "Horários de Funcionamento", Icon: Clock },
+  { suffix: "/impressora", label: "Impressora", Icon: Printer         },
 ];
 
 function SidebarNavContent({
@@ -40,12 +41,14 @@ function SidebarNavContent({
   brandName,
   logoUrl,
   publicPath,
+  adminBase,
 }: {
   onNavigate: () => void;
   onLogout: () => void;
   brandName: string;
   logoUrl: string;
   publicPath: string;
+  adminBase: string;
 }) {
   const words = brandName.trim().split(/\s+/);
   const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : brandName;
@@ -71,28 +74,31 @@ function SidebarNavContent({
 
       {/* Navigation */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {navItems.map(({ to, label, Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === "/admin"}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 group ${
-                isActive
-                  ? "bg-primary text-white shadow-lg shadow-orange-950/40"
-                  : "text-white/50 hover:text-white hover:bg-white/[0.07]"
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon size={17} className={isActive ? "text-white" : "text-white/40 group-hover:text-white/70"} />
-                {label}
-              </>
-            )}
-          </NavLink>
-        ))}
+        {navPaths.map(({ suffix, label, Icon }) => {
+          const to = `${adminBase}${suffix}`;
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={suffix === ""}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 group ${
+                  isActive
+                    ? "bg-primary text-white shadow-lg shadow-orange-950/40"
+                    : "text-white/50 hover:text-white hover:bg-white/[0.07]"
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon size={17} className={isActive ? "text-white" : "text-white/40 group-hover:text-white/70"} />
+                  {label}
+                </>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
 
       {/* Link Loja Pública + Logout */}
@@ -121,6 +127,8 @@ function SidebarNavContent({
 export default function AdminLayout({ children }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const staffRoute = parseStaffRoute(location.pathname);
   const { settings } = useTheme();
   const { tenant, tenantSlug } = useTenant();
   const brandName = tenant?.name || settings.heroTitle || RESTAURANT_CONFIG.name;
@@ -132,7 +140,7 @@ export default function AdminLayout({ children }: Props) {
 
   const logout = async () => {
     await supabase.auth.signOut();
-    navigate("/admin/login");
+    navigate(staffRoute.loginPath);
   };
 
   return (
@@ -146,6 +154,7 @@ export default function AdminLayout({ children }: Props) {
           brandName={brandName}
           logoUrl={logoUrl}
           publicPath={publicPath}
+          adminBase={staffRoute.adminBase}
         />
       </aside>
 
@@ -175,6 +184,7 @@ export default function AdminLayout({ children }: Props) {
           brandName={brandName}
           logoUrl={logoUrl}
           publicPath={publicPath}
+          adminBase={staffRoute.adminBase}
         />
       </aside>
 

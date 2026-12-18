@@ -613,15 +613,25 @@ export default function MasterPanel() {
                         <span className="truncate">{publicHref}</span>
                       </a>
 
-                      <a
-                        href={publicHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-black text-emerald-400 hover:bg-emerald-500/25 transition"
-                      >
-                        <Radio className="h-3 w-3 animate-pulse" />
-                        <span>Ao Vivo</span>
-                      </a>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <a
+                          href={`${publicHref === "/" ? "" : publicHref}/admin`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-xl bg-white/[0.06] border border-white/[0.1] px-2.5 py-1 text-[11px] font-bold text-white/80 hover:text-white hover:border-[#FF7A00]/50 transition"
+                        >
+                          <span>Admin</span>
+                        </a>
+                        <a
+                          href={publicHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-black text-emerald-400 hover:bg-emerald-500/25 transition"
+                        >
+                          <Radio className="h-3 w-3 animate-pulse" />
+                          <span>Ao Vivo</span>
+                        </a>
+                      </div>
                     </div>
 
                     {/* Input editável de Valor Mensal do Pix (R$) */}

@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { Clock, QrCode } from "lucide-react";
 import { supabase } from "../services/supabase";
@@ -10,6 +10,7 @@ import {
 } from "../services/subscriptionService";
 import { PaywallPixScreen } from "./PaywallPixScreen";
 import { useTenant } from "../context/TenantContext";
+import { parseStaffRoute } from "../lib/staffRoutes";
 import { formatCurrency } from "../utils/finance";
 
 type Props = {
@@ -25,6 +26,8 @@ export default function ProtectedRoute({
   allowedRoles = ["admin"],
   masterOnly = false,
 }: Props) {
+  const location = useLocation();
+  const staffRoute = parseStaffRoute(location.pathname);
   const { tenant } = useTenant();
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
@@ -130,7 +133,7 @@ export default function ProtectedRoute({
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    window.location.href = "/admin/login";
+    window.location.href = staffRoute.loginPath;
   };
 
   if (loading) {
@@ -156,7 +159,7 @@ export default function ProtectedRoute({
   }
 
   if (!authenticated || !userRole) {
-    return <Navigate to="/admin/login" replace />;
+    return <Navigate to={staffRoute.loginPath} replace />;
   }
 
   if (masterOnly) {
@@ -169,7 +172,12 @@ export default function ProtectedRoute({
   }
 
   if (!allowedRoles.includes(userRole)) {
-    return <Navigate to={userRole === "waiter" ? "/garcom" : "/admin"} replace />;
+    return (
+      <Navigate
+        to={userRole === "waiter" ? staffRoute.garcomPath : staffRoute.adminBase}
+        replace
+      />
+    );
   }
 
   const mustShowPaywall =

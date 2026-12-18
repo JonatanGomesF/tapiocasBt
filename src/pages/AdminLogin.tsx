@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase, isSupabaseConfigured } from "../services/supabase";
 import { fetchStaffProfileByEmail } from "../services/staffAuth";
 import { isAdminEmail } from "../services/subscriptionService";
 import { useTheme } from "../context/ThemeContext";
+import { useTenant } from "../context/TenantContext";
+import { parseStaffRoute } from "../lib/staffRoutes";
 import { RESTAURANT_CONFIG } from "../config/restaurant";
 import { Mail, Lock, LogIn, Eye, EyeOff } from "lucide-react";
 
@@ -37,9 +39,12 @@ export default function AdminLogin() {
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const staffRoute = parseStaffRoute(location.pathname);
+  const { tenant } = useTenant();
   const { settings } = useTheme();
-  const brandName = settings.heroTitle || RESTAURANT_CONFIG.name;
-  const logoUrl = settings.logoUrl || RESTAURANT_CONFIG.logoUrl;
+  const brandName = tenant?.name || settings.heroTitle || RESTAURANT_CONFIG.name;
+  const logoUrl = tenant?.logo_url || settings.logoUrl || RESTAURANT_CONFIG.logoUrl;
   const words = brandName.trim().split(/\s+/);
   const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : brandName;
   const lastPart = words.length > 1 ? words[words.length - 1] : "";
@@ -103,7 +108,7 @@ export default function AdminLogin() {
       }
 
       setLoading(false);
-      navigate(profile.role === "waiter" ? "/garcom" : "/admin");
+      navigate(profile.role === "waiter" ? staffRoute.garcomPath : staffRoute.adminBase);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Erro inesperado ao realizar login.";
       setError(message);
