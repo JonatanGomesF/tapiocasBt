@@ -36,13 +36,15 @@ const DEFAULT_RULES: DeliveryRule[] = [
 
 export function getDefaultDeliverySettings(): DeliverySettings {
   const active = getActiveTenant();
-  if (active && !isDefaultPrimaryTenant()) {
-    const addr = [active.address_street, active.address_city_state].filter(Boolean).join(", ");
+  if (!isDefaultPrimaryTenant()) {
+    const addr = active
+      ? [active.address_street, active.address_city_state].filter(Boolean).join(", ")
+      : "";
     return {
       baseFee: 0,
       freeDistanceKm: 1,
       storeAddress: addr,
-      storeCep: active.cep || "",
+      storeCep: active?.cep || "",
       rules: structuredClone(DEFAULT_RULES),
     };
   }

@@ -13,6 +13,25 @@ const listeners = new Set<(tenant: ActiveTenantSnapshot | null) => void>();
 
 export const ACTIVE_TENANT_EVENT = "nuvora-active-tenant-changed";
 
+function inferSlugFromWindowLocation(): string {
+  if (typeof window === "undefined") return "";
+  const pathname = window.location.pathname || "/";
+  if (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/garcom") ||
+    pathname.startsWith("/master")
+  ) {
+    return "";
+  }
+  const rMatch = /^\/r\/([^/]+)/i.exec(pathname);
+  if (rMatch?.[1]) return rMatch[1].trim().toLowerCase();
+
+  const rootMatch = /^\/([^/]+)/.exec(pathname);
+  if (rootMatch?.[1]) return rootMatch[1].trim().toLowerCase();
+
+  return DEFAULT_SLUG;
+}
+
 export function getActiveTenant(): ActiveTenantSnapshot | null {
   return currentTenant;
 }
@@ -22,11 +41,14 @@ export function getActiveTenantId(): string | null {
 }
 
 export function getActiveTenantSlug(): string {
-  return currentTenant?.slug || DEFAULT_SLUG;
+  return currentTenant?.slug || inferSlugFromWindowLocation() || DEFAULT_SLUG;
 }
 
 export function isDefaultPrimaryTenant(): boolean {
-  return getActiveTenantSlug().toLowerCase() === DEFAULT_SLUG;
+  if (currentTenant) {
+    return currentTenant.slug.toLowerCase() === DEFAULT_SLUG;
+  }
+  return inferSlugFromWindowLocation() === DEFAULT_SLUG;
 }
 
 export function getTenantStorageKey(baseKey: string): string {

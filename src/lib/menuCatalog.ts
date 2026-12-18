@@ -99,11 +99,15 @@ function notifyMenuCatalogUpdated(catalog: MenuCatalog) {
 }
 
 export function getMenuCatalog(): MenuCatalog {
+  const active = getActiveTenant();
+  if (!active && isSupabaseConfigured) {
+    return { categories: [], products: [] };
+  }
+
   const slug = getActiveTenantSlug();
   const cached = catalogBySlug.get(slug);
   if (cached) return cached;
 
-  const active = getActiveTenant();
   const tenantCat = active?.menu_catalog as Partial<MenuCatalog> | undefined;
   if (
     tenantCat &&
@@ -202,6 +206,10 @@ export async function fetchMenuCatalog(): Promise<MenuCatalog> {
   const slug = getActiveTenantSlug();
   const tenantId = getActiveTenantId();
   const active = getActiveTenant();
+
+  if (!active && isSupabaseConfigured) {
+    return { categories: [], products: [] };
+  }
 
   try {
     const tenantCat = active?.menu_catalog as Partial<MenuCatalog> | undefined;

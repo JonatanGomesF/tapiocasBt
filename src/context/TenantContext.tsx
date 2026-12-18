@@ -50,7 +50,7 @@ function buildFallbackPrimaryTenant(): ActiveTenantSnapshot {
 
 export function TenantProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const [tenant, setTenant] = useState<ActiveTenantSnapshot | null>(() => buildFallbackPrimaryTenant());
+  const [tenant, setTenant] = useState<ActiveTenantSnapshot | null>(null);
   const [subscriptionValid, setSubscriptionValid] = useState(true);
   const [tenantLoading, setTenantLoading] = useState(true);
   const [tenantNotFound, setTenantNotFound] = useState(false);
@@ -64,6 +64,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     await Promise.resolve();
     setTenantLoading(true);
     setTenantNotFound(false);
+    setActiveTenant(null);
 
     try {
       if (!isSupabaseConfigured) {
@@ -210,10 +211,13 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   }, [isStaffRoute, staffRoute.kind, staffRoute.slug, publicSlug]);
 
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      void resolveTenant();
-    }, 0);
-    return () => window.clearTimeout(id);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void resolveTenant();
+    });
+    return () => {
+      active = false;
+    };
   }, [resolveTenant]);
 
   // Realtime: escuta mudanças de assinatura/tenant em tempo real na rota pública

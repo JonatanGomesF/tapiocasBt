@@ -20,7 +20,6 @@ import {
   fetchMenuCatalog,
   fetchMenuCatalogIfChanged,
   getMenuCatalog,
-  hasSavedMenuCatalog,
   subscribeMenuCatalog,
   type MenuCatalog,
 } from "../lib/menuCatalog";
@@ -50,12 +49,13 @@ import heroBg from "../assets/tapiocas/tapiocas-bt-banner.jpg";
 export default function Home() {
   const { addToCart } = useCart();
   const promotions = usePromotions();
-  const { settings } = useTheme();
+  const { settings, loading: themeLoading } = useTheme();
   const { tenant, tenantId, tenantSlug, subscriptionValid, tenantLoading, tenantNotFound } = useTenant();
   
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [catalog, setCatalog] = useState(() => getMenuCatalog());
-  const [catalogReady, setCatalogReady] = useState(() => hasSavedMenuCatalog());
+  const [catalog, setCatalog] = useState<MenuCatalog>({ categories: [], products: [] });
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [loadedTenantKey, setLoadedTenantKey] = useState<string | null>(null);
   const [availability, setAvailability] = useState<ProductAvailabilityMap>(() => getProductAvailability());
   const [categoryAvailability, setCategoryAvailability] = useState<CategoryAvailabilityMap>(() =>
     getCategoryAvailability()
@@ -63,6 +63,8 @@ export default function Home() {
   const [storeStatus, setStoreStatus] = useState<StoreStatusConfig>(() => getStoreStatusConfig());
   const [now, setNow] = useState(() => new Date());
   const [modalOpen, setModalOpen] = useState(false);
+
+  const activeTenantKey = tenant ? (tenant.id || tenant.slug) : null;
 
   const storeOpen = useMemo(() => isStoreCurrentlyOpen(storeStatus, now), [storeStatus, now]);
 
@@ -90,7 +92,9 @@ export default function Home() {
   }, [selectedProduct, availableProducts]);
 
   useEffect(() => {
+    if (tenantLoading || !tenant) return;
     let active = true;
+    const currentKey = tenant.id || tenant.slug;
 
     const updateCatalog = (e?: Event) => {
       const detail = (e as CustomEvent<MenuCatalog> | undefined)?.detail;
@@ -128,19 +132,18 @@ export default function Home() {
     });
 
     // Busca o cardápio atualizado, disponibilidade e status da loja do Supabase
-    fetchMenuCatalog().then((latest) => {
+    Promise.all([
+      fetchMenuCatalog(),
+      fetchAvailabilitySnapshot(),
+      fetchStoreStatusConfig(),
+    ]).then(([latestCatalog, latestSnap, latestStore]) => {
       if (!active) return;
-      setCatalog(latest);
+      setCatalog(latestCatalog);
       setCatalogReady(true);
-    });
-    fetchAvailabilitySnapshot().then((snap) => {
-      if (!active) return;
-      setAvailability(snap.products);
-      setCategoryAvailability(snap.categories);
-    });
-    fetchStoreStatusConfig().then((latest) => {
-      if (!active) return;
-      setStoreStatus(latest);
+      setAvailability(latestSnap.products);
+      setCategoryAvailability(latestSnap.categories);
+      setStoreStatus(latestStore);
+      setLoadedTenantKey(currentKey);
     });
 
     // Heartbeat leve a cada 3.5 segundos + relógio para modo automático
@@ -209,7 +212,7 @@ export default function Home() {
       unsubscribeCatalog();
       unsubscribeStoreStatus();
     };
-  }, [tenantId, tenantSlug]);
+  }, [tenantLoading, tenant, tenantId, tenantSlug]);
 
   // Form states
   const [name, setName] = useState("");
@@ -253,7 +256,11 @@ export default function Home() {
     { name: "Clássicas", img: (settings.aboutImages && settings.aboutImages[3]) || classicasImg },
   ];
 
-  if (tenantLoading) {
+  if (
+    tenantLoading ||
+    themeLoading ||
+    (!tenantNotFound && subscriptionValid && activeTenantKey && loadedTenantKey !== activeTenantKey)
+  ) {
     return (
       <div className="min-h-[80vh] bg-white flex flex-col items-center justify-center px-6 text-center font-sans-montserrat">
         <div className="w-12 h-12 rounded-2xl border-4 border-orange-200 border-t-[#FF7A00] animate-spin mb-4" />
@@ -363,11 +370,17 @@ export default function Home() {
               className="relative block rounded-2xl overflow-hidden border border-slate-200/90 shadow-md group hover:shadow-xl transition-all duration-300 cursor-pointer bg-slate-100"
             >
               {/* Imagem do mapa configurável */}
-              <img
-                src={settings.mapImageUrl || RESTAURANT_CONFIG.mapImageUrl}
-                alt={`Mapa ${settings.heroTitle}`}
-                className="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition-transform duration-500"
-              />
+              {settings.mapImageUrl || isDefaultPrimaryTenant() ? (
+                <img
+                  src={settings.mapImageUrl || RESTAURANT_CONFIG.mapImageUrl}
+                  alt={`Mapa ${settings.heroTitle}`}
+                  className="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+              ) : (
+                <div className="w-full h-64 sm:h-72 bg-gradient-to-br from-slate-200 via-slate-100 to-orange-50 flex items-center justify-center">
+                  <MapPin size={44} className="text-[#FF7A00]/60" />
+                </div>
+              )}
 
               {/* Card Flutuante Superior Esquerdo estilo Google Maps */}
               <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl shadow-lg border border-slate-200/80 max-w-[210px] sm:max-w-[230px] flex items-start gap-2.5">

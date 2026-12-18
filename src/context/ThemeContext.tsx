@@ -122,8 +122,58 @@ export const defaultThemeSettings: ThemeSettings = {
   customCss: "",
 };
 
+const neutralThemeSettings: ThemeSettings = {
+  primaryColor: "#FF7A00",
+  primaryHover: "#E85D04",
+  bgColor: "#FFFFFF",
+  darkBgColor: "#0B192C",
+  titleColor: "#0C2340",
+  subtitleColor: "#FF7A00",
+  bodyTextColor: "#334155",
+  lightTextColor: "#FFFFFF",
+  fontFamily: "'Montserrat', sans-serif",
+  logoUrl: "",
+  addressStreet: "",
+  addressCityState: "",
+  cep: "",
+  mapsUrl: "",
+  mapImageUrl: "",
+  whatsappNumber: "",
+  heroTitle: "",
+  heroBadge: "",
+  heroTagline: "",
+  heroButtonText: "Ver Cardápio",
+  heroButtonWhatsappText: "Pedir no WhatsApp",
+  heroWhatsappLink: "",
+  heroBgImage: "",
+  aboutTitle: "",
+  aboutText: "",
+  aboutLeftTitle: "PREPARO NA HORA",
+  aboutLeftDesc: "",
+  aboutRightTitle: "QUALIDADE & SABOR",
+  aboutRightDesc: "",
+  aboutImages: [],
+  menuSubtitle: "",
+  middleTitle: "",
+  middleSubtitle: "",
+  middleButtonText: "CONHEÇA NOSSO CARDÁPIO",
+  middleBgImage: "",
+  contactTitle: "CONTATO & ATENDIMENTO",
+  contactSubtitle: "",
+  contactPhone: "",
+  contactHours: "",
+  footerCopy: "",
+  footerDescription: "",
+  footerSubCopy: "",
+  customCss: "",
+};
+
 function buildBaseSettingsForTenant(tenant: ActiveTenantSnapshot | null): ThemeSettings {
-  if (!tenant || tenant.slug === "tapiocas-bt") {
+  if (!tenant) {
+    return neutralThemeSettings;
+  }
+
+  if (tenant.slug === "tapiocas-bt") {
     return defaultThemeSettings;
   }
 
@@ -182,8 +232,8 @@ function normalizeThemeSettings(
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { tenant, tenantId, tenantSlug } = useTenant();
-  const [settings, setSettings] = useState<ThemeSettings>(() => defaultThemeSettings);
+  const { tenant, tenantId, tenantSlug, tenantLoading } = useTenant();
+  const [settings, setSettings] = useState<ThemeSettings>(() => neutralThemeSettings);
   const [loading, setLoading] = useState(true);
 
   const applyStyles = (theme: ThemeSettings) => {
@@ -228,6 +278,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const loadTheme = async () => {
+    if (tenantLoading) {
+      setLoading(true);
+      setSettings(neutralThemeSettings);
+      return;
+    }
     setLoading(true);
     const base = buildBaseSettingsForTenant(tenant);
     const storageKey = getTenantStorageKey(THEME_SETTINGS_STORAGE_KEY);
@@ -293,7 +348,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void loadTheme();
-  }, [tenantId, tenantSlug, tenant?.theme_data]);
+  }, [tenantLoading, tenantId, tenantSlug, tenant?.theme_data]);
 
   useEffect(() => {
     applyStyles(settings);

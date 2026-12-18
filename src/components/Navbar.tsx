@@ -15,10 +15,11 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const { totalItems } = useCart();
   const [animateCart, setAnimateCart] = useState(false);
-  const { settings } = useTheme();
-  const { tenantSlug, subscriptionValid, tenantNotFound } = useTenant();
+  const { settings, loading: themeLoading } = useTheme();
+  const { tenant, tenantSlug, subscriptionValid, tenantNotFound, tenantLoading } = useTenant();
   const homeHref = tenantSlug && !isDefaultPrimaryTenant() ? `/${tenantSlug}` : "/";
   const isStorefrontAvailable = subscriptionValid && !tenantNotFound;
+  const isBooting = tenantLoading || themeLoading || (!tenant && !tenantNotFound);
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (href.startsWith("#")) {
@@ -41,6 +42,36 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
     return () => clearTimeout(timer);
   }, [totalItems]);
 
+  if (isBooting) {
+    return (
+      <header
+        className="sticky top-0 z-50 backdrop-blur-md border-b border-stone-200/50 shadow-sm font-sans-montserrat"
+        style={{ backgroundColor: "rgba(255,255,255,0.95)" }}
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[68px] flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-slate-200/80 animate-pulse" />
+            <div className="space-y-1.5">
+              <div className="h-4 w-36 rounded bg-slate-200/80 animate-pulse" />
+              <div className="h-2.5 w-24 rounded bg-slate-100 animate-pulse" />
+            </div>
+          </div>
+          <div className="hidden md:flex items-center gap-6">
+            <div className="h-3 w-16 rounded bg-slate-100 animate-pulse" />
+            <div className="h-3 w-16 rounded bg-slate-100 animate-pulse" />
+            <div className="h-3 w-16 rounded bg-slate-100 animate-pulse" />
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  const resolvedLogo =
+    settings.logoUrl ||
+    tenant?.logo_url ||
+    (isDefaultPrimaryTenant() ? RESTAURANT_CONFIG.logoUrl : "/logo.svg");
+  const resolvedTitle = settings.heroTitle || tenant?.name || "";
+
   return (
     <header
       className="sticky top-0 z-50 backdrop-blur-md border-b border-stone-200/50 shadow-sm font-sans-montserrat transition-colors duration-300"
@@ -58,8 +89,8 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
           className="flex items-center gap-2.5 sm:gap-3 transition-all duration-300 hover:opacity-90 active:scale-95 group cursor-pointer"
         >
           <img
-            src={settings.logoUrl || RESTAURANT_CONFIG.logoUrl}
-            alt={settings.heroTitle}
+            src={resolvedLogo}
+            alt={resolvedTitle}
             className="w-11 h-11 sm:w-12 sm:h-12 object-contain rounded-xl shadow-sm border border-orange-500/30 bg-white p-0.5 flex-shrink-0"
           />
 
@@ -72,21 +103,21 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
                 color: "var(--title-color)",
               }}
             >
-              {settings.heroTitle.includes("&") ? (
+              {resolvedTitle.includes("&") ? (
                 <>
-                  <span>{settings.heroTitle.split("&")[0].trim()}</span>{" "}
+                  <span>{resolvedTitle.split("&")[0].trim()}</span>{" "}
                   <span style={{ color: "var(--primary-color)" }}>&</span>{" "}
-                  <span>{settings.heroTitle.split("&").slice(1).join("&").trim()}</span>
+                  <span>{resolvedTitle.split("&").slice(1).join("&").trim()}</span>
                 </>
-              ) : settings.heroTitle.trim().includes(" ") ? (
+              ) : resolvedTitle.trim().includes(" ") ? (
                 <>
-                  <span>{settings.heroTitle.trim().split(/\s+/).slice(0, -1).join(" ")}</span>{" "}
+                  <span>{resolvedTitle.trim().split(/\s+/).slice(0, -1).join(" ")}</span>{" "}
                   <span style={{ color: "var(--primary-color)" }}>
-                    {settings.heroTitle.trim().split(/\s+/).slice(-1)[0]}
+                    {resolvedTitle.trim().split(/\s+/).slice(-1)[0]}
                   </span>
                 </>
               ) : (
-                settings.heroTitle
+                resolvedTitle
               )}
             </span>
 
