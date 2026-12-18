@@ -2,7 +2,9 @@ import { useState, useEffect } from "react";
 import { Menu, X, ShoppingCart, UtensilsCrossed, Heart } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useTheme } from "../context/ThemeContext";
+import { useTenant } from "../context/TenantContext";
 import { RESTAURANT_CONFIG } from "../config/restaurant";
+import { isDefaultPrimaryTenant } from "../lib/tenantScope";
 import { smoothScrollTo } from "../lib/smoothScroll";
 
 type NavbarProps = {
@@ -14,6 +16,9 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
   const { totalItems } = useCart();
   const [animateCart, setAnimateCart] = useState(false);
   const { settings } = useTheme();
+  const { tenantSlug, subscriptionValid, tenantNotFound } = useTenant();
+  const homeHref = tenantSlug && !isDefaultPrimaryTenant() ? `/${tenantSlug}` : "/";
+  const isStorefrontAvailable = subscriptionValid && !tenantNotFound;
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (href.startsWith("#")) {
@@ -48,7 +53,7 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
 
         {/* ── Logo ── */}
         <a
-          href="/"
+          href={homeHref}
           onClick={handleLogoClick}
           className="flex items-center gap-2.5 sm:gap-3 transition-all duration-300 hover:opacity-90 active:scale-95 group cursor-pointer"
         >
@@ -106,7 +111,8 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
         </a>
 
         {/* ── Desktop nav ── */}
-        <nav className="hidden md:flex items-center gap-8 lg:gap-10 ml-6">
+        {isStorefrontAvailable && (
+          <nav className="hidden md:flex items-center gap-8 lg:gap-10 ml-6">
           {[
             { href: "#cardapio", label: "Cardápio" },
             { href: "#contato", label: "Contato" },
@@ -125,9 +131,11 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
             </a>
           ))}
         </nav>
+        )}
 
         {/* ── Cart + mobile toggle ── */}
-        <div className="flex items-center gap-3">
+        {isStorefrontAvailable && (
+          <div className="flex items-center gap-3">
           <button
             type="button"
             id="cart-button-desktop"
@@ -154,6 +162,7 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
+        )}
       </div>
 
       {/* ── Mobile menu ── */}

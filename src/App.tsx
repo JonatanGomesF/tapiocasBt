@@ -14,7 +14,9 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AdminAparencia from "./pages/AdminAparencia";
 import AdminHorarios from "./pages/AdminHorarios";
 import GarcomComandas from "./pages/GarcomComandas";
+import MasterPanel from "./pages/MasterPanel";
 import { ThemeProvider } from "./context/ThemeContext";
+import { TenantProvider } from "./context/TenantContext";
 
 import Cart from "./components/Cart";
 import Navbar from "./components/Navbar";
@@ -25,7 +27,9 @@ import { useCart } from "./context/CartContext";
 function App() {
   const location = useLocation();
   const isAdminRoute =
-    location.pathname.startsWith("/admin") || location.pathname.startsWith("/garcom");
+    location.pathname.startsWith("/admin") ||
+    location.pathname.startsWith("/garcom") ||
+    location.pathname.startsWith("/master");
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
@@ -123,11 +127,23 @@ function App() {
   }, []);
 
   return (
+    <TenantProvider>
     <ThemeProvider>
       {!isAdminRoute && <Navbar onOpenCart={() => setCartOpen(true)} />}
 
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/r/:slug" element={<Home />} />
+        <Route path="/:slug" element={<Home />} />
+
+        <Route
+          path="/master"
+          element={
+            <ProtectedRoute masterOnly={true}>
+              <MasterPanel />
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           path="/admin/login"
@@ -305,6 +321,7 @@ function App() {
         </div>
       </div>
     </ThemeProvider>
+    </TenantProvider>
   );
 }
 

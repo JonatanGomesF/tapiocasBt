@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { supabase } from "../services/supabase";
 import { useTheme } from "../context/ThemeContext";
+import { useTenant } from "../context/TenantContext";
 import { RESTAURANT_CONFIG } from "../config/restaurant";
 
 export default function CustomerCapture() {
   const { settings } = useTheme();
+  const { tenantId } = useTenant();
   const restaurantName = settings.heroTitle || RESTAURANT_CONFIG.name;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -23,6 +25,7 @@ export default function CustomerCapture() {
         .from("customers")
         .insert([
           {
+            ...(tenantId ? { tenant_id: tenantId } : {}),
             name,
             phone,
           },

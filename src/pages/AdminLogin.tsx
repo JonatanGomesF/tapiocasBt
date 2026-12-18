@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase, isSupabaseConfigured } from "../services/supabase";
 import { fetchStaffProfileByEmail } from "../services/staffAuth";
+import { isAdminEmail } from "../services/subscriptionService";
 import { useTheme } from "../context/ThemeContext";
 import { RESTAURANT_CONFIG } from "../config/restaurant";
 import { Mail, Lock, LogIn, Eye, EyeOff } from "lucide-react";
@@ -71,6 +72,13 @@ export default function AdminLogin() {
       if (!authData?.session) {
         setError("Não foi possível iniciar a sessão.");
         setLoading(false);
+        return;
+      }
+
+      // Conta Master (jonatan.jc1919@gmail.com) redireciona diretamente para /master
+      if (isAdminEmail(cleanEmail)) {
+        setLoading(false);
+        navigate("/master");
         return;
       }
 

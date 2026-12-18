@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabase";
 import { useTheme } from "../context/ThemeContext";
+import { useTenant } from "../context/TenantContext";
 import { RESTAURANT_CONFIG } from "../config/restaurant";
 import {
   LayoutDashboard,
@@ -16,6 +17,7 @@ import {
   Printer,
   Utensils,
   Clock,
+  ExternalLink,
 } from "lucide-react";
 
 type Props = { children: React.ReactNode };
@@ -37,11 +39,13 @@ function SidebarNavContent({
   onLogout,
   brandName,
   logoUrl,
+  publicPath,
 }: {
   onNavigate: () => void;
   onLogout: () => void;
   brandName: string;
   logoUrl: string;
+  publicPath: string;
 }) {
   const words = brandName.trim().split(/\s+/);
   const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : brandName;
@@ -91,8 +95,17 @@ function SidebarNavContent({
         ))}
       </nav>
 
-      {/* Logout */}
-      <div className="px-3 py-4 border-t border-white/[0.06]">
+      {/* Link Loja Pública + Logout */}
+      <div className="px-3 py-4 border-t border-white/[0.06] space-y-1">
+        <a
+          href={publicPath}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 transition-all duration-200"
+        >
+          <ExternalLink size={16} />
+          Ver Loja Ao Vivo
+        </a>
         <button
           onClick={onLogout}
           className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-semibold text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 cursor-pointer"
@@ -109,8 +122,10 @@ export default function AdminLayout({ children }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
   const { settings } = useTheme();
-  const brandName = settings.heroTitle || RESTAURANT_CONFIG.name;
-  const logoUrl = settings.logoUrl || RESTAURANT_CONFIG.logoUrl;
+  const { tenant, tenantSlug } = useTenant();
+  const brandName = tenant?.name || settings.heroTitle || RESTAURANT_CONFIG.name;
+  const logoUrl = tenant?.logo_url || settings.logoUrl || RESTAURANT_CONFIG.logoUrl;
+  const publicPath = tenantSlug ? `/${tenantSlug}` : "/";
   const words = brandName.trim().split(/\s+/);
   const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : brandName;
   const lastPart = words.length > 1 ? words[words.length - 1] : "";
@@ -130,6 +145,7 @@ export default function AdminLayout({ children }: Props) {
           onLogout={logout}
           brandName={brandName}
           logoUrl={logoUrl}
+          publicPath={publicPath}
         />
       </aside>
 
@@ -158,6 +174,7 @@ export default function AdminLayout({ children }: Props) {
           onLogout={logout}
           brandName={brandName}
           logoUrl={logoUrl}
+          publicPath={publicPath}
         />
       </aside>
 

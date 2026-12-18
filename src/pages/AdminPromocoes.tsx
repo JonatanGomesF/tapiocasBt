@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
+import { useTenant } from "../context/TenantContext";
 import { fetchMenuCatalog, getMenuCatalog, subscribeMenuCatalog } from "../lib/menuCatalog";
 import type { Product } from "../data/products";
 import AdminLayout from "../components/AdminLayout";
@@ -17,6 +18,7 @@ type Promotion = {
 };
 
 export default function AdminPromocoes() {
+  const { tenantId } = useTenant();
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [products, setProducts] = useState<Product[]>(() => getMenuCatalog().products);
   const [loading, setLoading]       = useState(true);
@@ -33,19 +35,21 @@ export default function AdminPromocoes() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase.from("promotions").select("*").order("created_at", { ascending: false });
+    let q = supabase.from("promotions").select("*").order("created_at", { ascending: false });
+    if (tenantId) q = q.eq("tenant_id", tenantId);
+    const { data } = await q;
     setPromotions(data ?? []);
     setLoading(false);
   };
 
   useEffect(() => {
-    load();
+    void load();
     fetchMenuCatalog().then((cat) => setProducts(cat.products));
     const unsubscribeCatalog = subscribeMenuCatalog((cat) => setProducts(cat.products));
     return () => {
       unsubscribeCatalog();
     };
-  }, []);
+  }, [tenantId]);
 
   const selectedProduct = products.find((p) => p.id === Number(productId));
 
@@ -65,6 +69,7 @@ export default function AdminPromocoes() {
     setFormError("");
     setSaving(true);
     const { error } = await supabase.from("promotions").insert([{
+      ...(tenantId ? { tenant_id: tenantId } : {}),
       title, description,
       discount: Number(discount),
       product_id: Number(productId),
@@ -79,13 +84,17 @@ export default function AdminPromocoes() {
   };
 
   const toggle = async (id: number, active: boolean) => {
-    await supabase.from("promotions").update({ active: !active }).eq("id", id);
+    let q = supabase.from("promotions").update({ active: !active }).eq("id", id);
+    if (tenantId) q = q.eq("tenant_id", tenantId);
+    await q;
     setPromotions((prev) => prev.map((p) => p.id === id ? { ...p, active: !active } : p));
   };
 
   const remove = async (id: number) => {
     if (!confirm("Excluir esta promoção?")) return;
-    await supabase.from("promotions").delete().eq("id", id);
+    let q = supabase.from("promotions").delete().eq("id", id);
+    if (tenantId) q = q.eq("tenant_id", tenantId);
+    await q;
     setPromotions((prev) => prev.filter((p) => p.id !== id));
   };
 

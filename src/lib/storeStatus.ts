@@ -1,4 +1,11 @@
 import { supabase, isSupabaseConfigured } from "../services/supabase";
+import {
+  getActiveTenant,
+  getActiveTenantId,
+  getActiveTenantSlug,
+  getTenantStorageKey,
+  isDefaultPrimaryTenant,
+} from "./tenantScope";
 
 export type DayKey = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -113,7 +120,6 @@ export function isWithinSchedule(
       if (end > start) {
         if (nowMinutes >= start && nowMinutes < end) return true;
       } else if (end < start) {
-        // Turno que vira a madrugada (ex: 18:00 -> 02:00)
         if (nowMinutes >= start) return true;
       }
     }
@@ -144,9 +150,10 @@ export function isStoreCurrentlyOpen(
   return isWithinSchedule(config.schedule, now);
 }
 
-let inMemoryConfig: StoreStatusConfig | null = null;
+const memoryBySlug = new Map<string, StoreStatusConfig>();
 const subscribers = new Set<(config: StoreStatusConfig) => void>();
 let realtimeChannel: ReturnType<typeof supabase.channel> | null = null;
+let subscribedTenantKey: string | null = null;
 
 function notifyAll(config: StoreStatusConfig) {
   subscribers.forEach((cb) => {
@@ -163,17 +170,21 @@ function notifyAll(config: StoreStatusConfig) {
 
 const localBroadcast =
   typeof window !== "undefined" && "BroadcastChannel" in window
-    ? new BroadcastChannel("tapiocas_bt_store_status_bus")
+    ? new BroadcastChannel("nuvora_store_status_bus")
     : null;
 
 if (localBroadcast) {
   localBroadcast.onmessage = (event) => {
+    if (event.data?.slug && event.data.slug !== getActiveTenantSlug()) return;
     if (event.data?.config) {
       const normalized = normalizeConfig(event.data.config as Partial<StoreStatusConfig>);
-      inMemoryConfig = normalized;
+      memoryBySlug.set(getActiveTenantSlug(), normalized);
       if (typeof localStorage !== "undefined") {
         try {
-          localStorage.setItem(STORE_STATUS_STORAGE_KEY, JSON.stringify(normalized));
+          localStorage.setItem(
+            getTenantStorageKey(STORE_STATUS_STORAGE_KEY),
+            JSON.stringify(normalized)
+          );
         } catch {
           // ignore
         }
@@ -184,14 +195,24 @@ if (localBroadcast) {
 }
 
 export function getStoreStatusConfig(): StoreStatusConfig {
-  if (inMemoryConfig) return inMemoryConfig;
+  const slug = getActiveTenantSlug();
+  const cached = memoryBySlug.get(slug);
+  if (cached) return cached;
+
+  const activeStatus = getActiveTenant()?.store_status as Partial<StoreStatusConfig> | undefined;
+  if (activeStatus && Object.keys(activeStatus).length > 0) {
+    const normalized = normalizeConfig(activeStatus);
+    memoryBySlug.set(slug, normalized);
+    return normalized;
+  }
+
   if (typeof localStorage === "undefined") return getDefaultStoreStatusConfig();
 
   try {
-    const raw = localStorage.getItem(STORE_STATUS_STORAGE_KEY);
+    const raw = localStorage.getItem(getTenantStorageKey(STORE_STATUS_STORAGE_KEY));
     if (!raw) return getDefaultStoreStatusConfig();
     const parsed = normalizeConfig(JSON.parse(raw) as Partial<StoreStatusConfig>);
-    inMemoryConfig = parsed;
+    memoryBySlug.set(slug, parsed);
     return parsed;
   } catch {
     return getDefaultStoreStatusConfig();
@@ -202,12 +223,16 @@ export function saveLocalStoreStatusConfig(
   config: StoreStatusConfig,
   broadcastAcrossTabs = true
 ): StoreStatusConfig {
+  const slug = getActiveTenantSlug();
   const normalized = normalizeConfig(config);
-  inMemoryConfig = normalized;
+  memoryBySlug.set(slug, normalized);
 
   if (typeof localStorage !== "undefined") {
     try {
-      localStorage.setItem(STORE_STATUS_STORAGE_KEY, JSON.stringify(normalized));
+      localStorage.setItem(
+        getTenantStorageKey(STORE_STATUS_STORAGE_KEY),
+        JSON.stringify(normalized)
+      );
     } catch {
       // ignore
     }
@@ -217,7 +242,7 @@ export function saveLocalStoreStatusConfig(
 
   if (broadcastAcrossTabs && localBroadcast) {
     try {
-      localBroadcast.postMessage({ config: normalized });
+      localBroadcast.postMessage({ slug, config: normalized });
     } catch {
       // ignore
     }
@@ -231,40 +256,43 @@ export async function fetchStoreStatusConfig(): Promise<StoreStatusConfig> {
     return getStoreStatusConfig();
   }
 
+  const tenantId = getActiveTenantId();
+
   try {
-    const { data, error } = await supabase
-      .from("site_theme")
-      .select("theme_data, updated_at")
-      .eq("id", STORE_STATUS_THEME_ROW_ID)
-      .maybeSingle();
+    if (tenantId) {
+      const { data, error } = await supabase
+        .from("tenants")
+        .select("store_status, updated_at")
+        .eq("id", tenantId)
+        .maybeSingle();
 
-    if (!error && data?.theme_data && typeof data.theme_data === "object") {
-      const merged = normalizeConfig({
-        ...(data.theme_data as Partial<StoreStatusConfig>),
-        updatedAt: data.updated_at ? String(data.updated_at) : undefined,
-      });
-      return saveLocalStoreStatusConfig(merged, false);
-    }
+      if (!error && data?.store_status && typeof data.store_status === "object") {
+        const merged = normalizeConfig({
+          ...(data.store_status as Partial<StoreStatusConfig>),
+          updatedAt: data.updated_at ? String(data.updated_at) : undefined,
+        });
+        return saveLocalStoreStatusConfig(merged, false);
+      }
+    } else if (isDefaultPrimaryTenant()) {
+      const { data, error } = await supabase
+        .from("site_theme")
+        .select("theme_data, updated_at")
+        .eq("id", STORE_STATUS_THEME_ROW_ID)
+        .maybeSingle();
 
-    // Fallback se apenas restaurant_settings existir
-    const { data: rsData } = await supabase
-      .from("restaurant_settings")
-      .select("is_open")
-      .eq("id", 1)
-      .maybeSingle();
-
-    if (rsData && typeof rsData.is_open === "boolean") {
-      const current = getStoreStatusConfig();
-      return saveLocalStoreStatusConfig(
-        { ...current, manualOpen: rsData.is_open },
-        false
-      );
+      if (!error && data?.theme_data && typeof data.theme_data === "object") {
+        const merged = normalizeConfig({
+          ...(data.theme_data as Partial<StoreStatusConfig>),
+          updatedAt: data.updated_at ? String(data.updated_at) : undefined,
+        });
+        return saveLocalStoreStatusConfig(merged, false);
+      }
     }
   } catch {
-    // fallback to local
+    // fallback
   }
 
-  return inMemoryConfig ?? getStoreStatusConfig();
+  return memoryBySlug.get(getActiveTenantSlug()) ?? getStoreStatusConfig();
 }
 
 export async function saveStoreStatusConfig(
@@ -277,40 +305,52 @@ export async function saveStoreStatusConfig(
     return { savedRemote: false, config: normalized };
   }
 
+  const tenantId = getActiveTenantId();
   const effectiveOpen = isStoreCurrentlyOpen(normalized);
 
   try {
-    const [themeRes] = await Promise.all([
-      supabase.from("site_theme").upsert({
-        id: STORE_STATUS_THEME_ROW_ID,
-        theme_data: normalized,
-        updated_at: nowIso,
-      }),
-      supabase.from("restaurant_settings").upsert({
-        id: 1,
-        is_open: effectiveOpen,
-        updated_at: nowIso,
-      }),
-    ]);
+    let errMsg: string | undefined;
 
-    if (themeRes.error) {
-      return {
-        savedRemote: false,
-        config: normalized,
-        errorMessage: themeRes.error.message,
-      };
+    if (tenantId) {
+      const { error } = await supabase
+        .from("tenants")
+        .update({
+          store_status: normalized,
+          updated_at: nowIso,
+        })
+        .eq("id", tenantId);
+      if (error) errMsg = error.message;
     }
 
-    // Sinal instantâneo via Realtime Broadcast para clientes conectados
+    if (isDefaultPrimaryTenant() && !tenantId) {
+      const [themeRes] = await Promise.all([
+        supabase.from("site_theme").upsert({
+          id: STORE_STATUS_THEME_ROW_ID,
+          theme_data: normalized,
+          updated_at: nowIso,
+        }),
+        supabase.from("restaurant_settings").upsert({
+          id: 1,
+          is_open: effectiveOpen,
+          updated_at: nowIso,
+        }),
+      ]);
+      if (themeRes.error) errMsg = themeRes.error.message;
+    }
+
+    if (errMsg) {
+      return { savedRemote: false, config: normalized, errorMessage: errMsg };
+    }
+
     try {
-      const ch = realtimeChannel ?? supabase.channel("tapiocas-bt-store-status-rt");
+      const ch = realtimeChannel ?? supabase.channel(`nuvora-store-status-${tenantId || getActiveTenantSlug()}`);
       await ch.send({
         type: "broadcast",
         event: "store_status_changed",
-        payload: { config: normalized },
+        payload: { slug: getActiveTenantSlug(), config: normalized },
       });
     } catch {
-      // ignore broadcast errors; postgres_changes + polling cobrem
+      // ignore
     }
 
     return { savedRemote: true, config: normalized };
@@ -326,13 +366,26 @@ export async function saveStoreStatusConfig(
 export function subscribeStoreStatus(callback: (config: StoreStatusConfig) => void): () => void {
   subscribers.add(callback);
 
-  if (isSupabaseConfigured && !realtimeChannel) {
-    realtimeChannel = supabase
-      .channel("tapiocas-bt-store-status-rt")
+  const tenantKey = getActiveTenantId() || getActiveTenantSlug();
+  if (isSupabaseConfigured && (!realtimeChannel || subscribedTenantKey !== tenantKey)) {
+    if (realtimeChannel) {
+      try {
+        supabase.removeChannel(realtimeChannel);
+      } catch {
+        // ignore
+      }
+      realtimeChannel = null;
+    }
+    subscribedTenantKey = tenantKey;
+
+    const tenantId = getActiveTenantId();
+    const channel = supabase
+      .channel(`nuvora-store-status-${tenantKey}`)
       .on(
         "broadcast",
         { event: "store_status_changed" },
-        (payload: { payload?: { config?: Partial<StoreStatusConfig> } }) => {
+        (payload: { payload?: { slug?: string; config?: Partial<StoreStatusConfig> } }) => {
+          if (payload?.payload?.slug && payload.payload.slug !== getActiveTenantSlug()) return;
           if (payload?.payload?.config) {
             const normalized = normalizeConfig(payload.payload.config);
             saveLocalStoreStatusConfig(normalized, false);
@@ -340,15 +393,29 @@ export function subscribeStoreStatus(callback: (config: StoreStatusConfig) => vo
             void fetchStoreStatusConfig();
           }
         }
-      )
-      .on(
+      );
+
+    if (tenantId) {
+      channel.on(
         "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "site_theme",
-          filter: `id=eq.${STORE_STATUS_THEME_ROW_ID}`,
-        },
+        { event: "*", schema: "public", table: "tenants", filter: `id=eq.${tenantId}` },
+        (payload) => {
+          const row = payload.new as { store_status?: Partial<StoreStatusConfig>; updated_at?: string } | undefined;
+          if (row?.store_status) {
+            const normalized = normalizeConfig({
+              ...row.store_status,
+              updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+            });
+            saveLocalStoreStatusConfig(normalized, false);
+          } else {
+            void fetchStoreStatusConfig();
+          }
+        }
+      );
+    } else {
+      channel.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "site_theme", filter: `id=eq.${STORE_STATUS_THEME_ROW_ID}` },
         (payload) => {
           const row = payload.new as { theme_data?: Partial<StoreStatusConfig>; updated_at?: string } | undefined;
           if (row?.theme_data) {
@@ -361,8 +428,10 @@ export function subscribeStoreStatus(callback: (config: StoreStatusConfig) => vo
             void fetchStoreStatusConfig();
           }
         }
-      )
-      .subscribe();
+      );
+    }
+
+    realtimeChannel = channel.subscribe();
   }
 
   return () => {
@@ -370,6 +439,7 @@ export function subscribeStoreStatus(callback: (config: StoreStatusConfig) => vo
     if (subscribers.size === 0 && realtimeChannel) {
       supabase.removeChannel(realtimeChannel);
       realtimeChannel = null;
+      subscribedTenantKey = null;
     }
   };
 }

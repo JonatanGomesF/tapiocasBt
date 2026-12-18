@@ -1,8 +1,15 @@
-import { supabase } from "../services/supabase";
+import { supabase, isSupabaseConfigured } from "../services/supabase";
+import {
+  getActiveTenant,
+  getActiveTenantId,
+  getActiveTenantSlug,
+  getTenantStorageKey,
+  isDefaultPrimaryTenant,
+} from "./tenantScope";
 
-export const PRODUCT_AVAILABILITY_KEY = "restaurant_modelo_product_availability";
-export const CATEGORY_AVAILABILITY_KEY = "restaurant_modelo_category_availability";
-export const PRODUCT_AVAILABILITY_EVENT = "restaurant-modelo-product-availability-updated";
+export const PRODUCT_AVAILABILITY_KEY = "tapiocas_bt_product_availability";
+export const CATEGORY_AVAILABILITY_KEY = "tapiocas_bt_category_availability";
+export const PRODUCT_AVAILABILITY_EVENT = "tapiocas-bt-product-availability-updated";
 const AVAILABILITY_THEME_ROW_ID = 4;
 
 export type ProductAvailabilityMap = Record<number, boolean>;
@@ -18,19 +25,20 @@ type ProductAvailabilityRow = {
   available: boolean;
 };
 
-let inMemoryProducts: ProductAvailabilityMap | null = null;
-let inMemoryCategories: CategoryAvailabilityMap | null = null;
+const memoryBySlug = new Map<string, AvailabilitySnapshot>();
 let isAvailabilityChannelSubscribed = false;
+let subscribedTenantKey: string | null = null;
 let pendingAvailabilityBroadcast = false;
 
-// ── BUS DE COMUNICAÇÃO LOCAL INSTANTÂNEA ENTRE ABAS ──
 const localAvailabilityBroadcast =
   typeof window !== "undefined" && "BroadcastChannel" in window
-    ? new BroadcastChannel("restaurant_modelo_availability_bus")
+    ? new BroadcastChannel("nuvora_availability_bus")
     : null;
 
 if (localAvailabilityBroadcast) {
   localAvailabilityBroadcast.onmessage = (event) => {
+    if (event.data?.slug && event.data.slug !== getActiveTenantSlug()) return;
+
     if (event.data?.snapshot) {
       const snap = event.data.snapshot as AvailabilitySnapshot;
       saveLocalSnapshot(snap, false);
@@ -43,64 +51,89 @@ if (localAvailabilityBroadcast) {
   };
 }
 
-const availabilitySubscribers = new Set<() => void>();
-let globalAvailabilityChannel: ReturnType<typeof supabase.channel> | null = null;
-
-function notifyAvailabilitySubscribers() {
-  availabilitySubscribers.forEach((cb) => {
-    try {
-      cb();
-    } catch (e) {
-      console.error(e);
-    }
-  });
-}
-
-function notifyProductAvailabilityUpdated(snapshot?: AvailabilitySnapshot) {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(PRODUCT_AVAILABILITY_EVENT, { detail: snapshot }));
-}
-
 export function getProductAvailability(): ProductAvailabilityMap {
-  if (inMemoryProducts) return inMemoryProducts;
-  if (typeof window === "undefined") return {};
+  const slug = getActiveTenantSlug();
+  const cached = memoryBySlug.get(slug);
+  if (cached) return cached.products;
+
+  const activeAvail = getActiveTenant()?.product_availability as Partial<AvailabilitySnapshot> | undefined;
+  if (activeAvail?.products && typeof activeAvail.products === "object") {
+    return activeAvail.products;
+  }
+
+  if (typeof localStorage === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(PRODUCT_AVAILABILITY_KEY);
-    const parsed = raw ? (JSON.parse(raw) as ProductAvailabilityMap) : {};
-    inMemoryProducts = parsed;
-    return parsed;
+    const raw = localStorage.getItem(getTenantStorageKey(PRODUCT_AVAILABILITY_KEY));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     return {};
   }
 }
 
 export function getCategoryAvailability(): CategoryAvailabilityMap {
-  if (inMemoryCategories) return inMemoryCategories;
-  if (typeof window === "undefined") return {};
+  const slug = getActiveTenantSlug();
+  const cached = memoryBySlug.get(slug);
+  if (cached) return cached.categories;
+
+  const activeAvail = getActiveTenant()?.product_availability as Partial<AvailabilitySnapshot> | undefined;
+  if (activeAvail?.categories && typeof activeAvail.categories === "object") {
+    return activeAvail.categories;
+  }
+
+  if (typeof localStorage === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(CATEGORY_AVAILABILITY_KEY);
-    const parsed = raw ? (JSON.parse(raw) as CategoryAvailabilityMap) : {};
-    inMemoryCategories = parsed;
-    return parsed;
+    const raw = localStorage.getItem(getTenantStorageKey(CATEGORY_AVAILABILITY_KEY));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     return {};
   }
 }
 
-function saveLocalSnapshot(snapshot: AvailabilitySnapshot, broadcastAcrossTabs = true) {
-  inMemoryProducts = snapshot.products;
-  inMemoryCategories = snapshot.categories;
+function notifyProductAvailabilityUpdated(snapshot: AvailabilitySnapshot) {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(PRODUCT_AVAILABILITY_KEY, JSON.stringify(snapshot.products));
-    window.localStorage.setItem(CATEGORY_AVAILABILITY_KEY, JSON.stringify(snapshot.categories));
-  } catch {
-    // ignore
+  window.dispatchEvent(new CustomEvent(PRODUCT_AVAILABILITY_EVENT, { detail: snapshot }));
+}
+
+const availabilitySubscribers = new Set<() => void>();
+let globalAvailabilityChannel: ReturnType<typeof supabase.channel> | null = null;
+
+function notifyAvailabilitySubscribers() {
+  availabilitySubscribers.forEach((callback) => {
+    try {
+      callback();
+    } catch {
+      // ignore
+    }
+  });
+}
+
+function saveLocalSnapshot(snapshot: AvailabilitySnapshot, broadcastAcrossTabs = true) {
+  const slug = getActiveTenantSlug();
+  memoryBySlug.set(slug, snapshot);
+
+  if (typeof localStorage !== "undefined") {
+    try {
+      localStorage.setItem(
+        getTenantStorageKey(PRODUCT_AVAILABILITY_KEY),
+        JSON.stringify(snapshot.products)
+      );
+      localStorage.setItem(
+        getTenantStorageKey(CATEGORY_AVAILABILITY_KEY),
+        JSON.stringify(snapshot.categories)
+      );
+    } catch {
+      // ignore
+    }
   }
+
   notifyProductAvailabilityUpdated(snapshot);
   if (broadcastAcrossTabs && localAvailabilityBroadcast) {
     try {
-      localAvailabilityBroadcast.postMessage({ snapshot });
+      localAvailabilityBroadcast.postMessage({ slug, snapshot });
     } catch {
       // ignore
     }
@@ -117,33 +150,64 @@ function rowsToAvailability(rows: ProductAvailabilityRow[]): ProductAvailability
 export async function fetchAvailabilitySnapshot(): Promise<AvailabilitySnapshot> {
   const currentProducts = getProductAvailability();
   const currentCategories = getCategoryAvailability();
+  const tenantId = getActiveTenantId();
+
+  if (!isSupabaseConfigured) {
+    return { products: currentProducts, categories: currentCategories };
+  }
 
   try {
-    const [prodRes, catThemeRes] = await Promise.all([
-      supabase.from("product_availability").select("product_id, available"),
-      supabase
-        .from("site_theme")
-        .select("theme_data")
-        .eq("id", AVAILABILITY_THEME_ROW_ID)
-        .maybeSingle(),
-    ]);
-
     let mergedProducts = { ...currentProducts };
-    if (!prodRes.error && Array.isArray(prodRes.data)) {
-      mergedProducts = { ...mergedProducts, ...rowsToAvailability(prodRes.data) };
-    }
-
     let mergedCategories = { ...currentCategories };
-    if (!catThemeRes.error && catThemeRes.data?.theme_data) {
-      const themeData = catThemeRes.data.theme_data as {
-        categories?: CategoryAvailabilityMap;
-        products?: ProductAvailabilityMap;
-      };
-      if (themeData.products && typeof themeData.products === "object") {
-        mergedProducts = { ...mergedProducts, ...themeData.products };
+
+    if (tenantId) {
+      const [prodRes, tenantRes] = await Promise.all([
+        supabase
+          .from("product_availability")
+          .select("product_id, available")
+          .eq("tenant_id", tenantId),
+        supabase
+          .from("tenants")
+          .select("product_availability")
+          .eq("id", tenantId)
+          .maybeSingle(),
+      ]);
+
+      if (!prodRes.error && Array.isArray(prodRes.data)) {
+        mergedProducts = { ...mergedProducts, ...rowsToAvailability(prodRes.data) };
       }
-      if (themeData.categories && typeof themeData.categories === "object") {
-        mergedCategories = { ...mergedCategories, ...themeData.categories };
+
+      const tAvail = tenantRes.data?.product_availability as Partial<AvailabilitySnapshot> | undefined;
+      if (tAvail && typeof tAvail === "object") {
+        if (tAvail.products && typeof tAvail.products === "object") {
+          mergedProducts = { ...mergedProducts, ...tAvail.products };
+        }
+        if (tAvail.categories && typeof tAvail.categories === "object") {
+          mergedCategories = { ...mergedCategories, ...tAvail.categories };
+        }
+      }
+    } else if (isDefaultPrimaryTenant()) {
+      const [prodRes, catThemeRes] = await Promise.all([
+        supabase.from("product_availability").select("product_id, available"),
+        supabase
+          .from("site_theme")
+          .select("theme_data")
+          .eq("id", AVAILABILITY_THEME_ROW_ID)
+          .maybeSingle(),
+      ]);
+
+      if (!prodRes.error && Array.isArray(prodRes.data)) {
+        mergedProducts = { ...mergedProducts, ...rowsToAvailability(prodRes.data) };
+      }
+
+      if (!catThemeRes.error && catThemeRes.data?.theme_data) {
+        const themeData = catThemeRes.data.theme_data as Partial<AvailabilitySnapshot>;
+        if (themeData.products && typeof themeData.products === "object") {
+          mergedProducts = { ...mergedProducts, ...themeData.products };
+        }
+        if (themeData.categories && typeof themeData.categories === "object") {
+          mergedCategories = { ...mergedCategories, ...themeData.categories };
+        }
       }
     }
 
@@ -179,7 +243,7 @@ function sendAvailabilityBroadcastSignal(snapshot: AvailabilitySnapshot) {
     .send({
       type: "broadcast",
       event: "availability-updated",
-      payload: { snapshot, timestamp: Date.now() },
+      payload: { slug: getActiveTenantSlug(), snapshot, timestamp: Date.now() },
     })
     .catch(() => {});
 }
@@ -190,45 +254,56 @@ async function persistLightweightSnapshot(
   productIdsToUpsert: Array<{ product_id: number; available: boolean }>
 ): Promise<{ success: boolean; error?: string }> {
   const nowIso = new Date().toISOString();
+  const tenantId = getActiveTenantId();
   let errorMsg: string | undefined;
 
-  // 1. Grava registro leve (< 1 KB) em site_theme id=4 (categorias + produtos)
-  try {
-    const { error: themeError } = await supabase.from("site_theme").upsert({
-      id: AVAILABILITY_THEME_ROW_ID,
-      theme_data: {
-        categories: nextCategories,
-        products: nextProducts,
-        updated_at: nowIso,
-      },
-      updated_at: nowIso,
-    });
-    if (themeError) {
-      errorMsg = themeError.message;
-    }
-  } catch (err: unknown) {
-    errorMsg = err instanceof Error ? err.message : String(err);
+  if (!isSupabaseConfigured) {
+    return { success: false };
   }
 
-  // 2. Sincroniza também na tabela product_availability em lote único
-  if (productIdsToUpsert.length > 0) {
-    try {
-      const rows = productIdsToUpsert.map((item) => ({
-        product_id: item.product_id,
-        available: item.available,
-        updated_at: nowIso,
-      }));
-      const { error: prodError } = await supabase
-        .from("product_availability")
-        .upsert(rows, { onConflict: "product_id" });
-      if (prodError && !errorMsg) {
-        errorMsg = prodError.message;
-      }
-    } catch (err: unknown) {
-      if (!errorMsg) {
-        errorMsg = err instanceof Error ? err.message : String(err);
+  try {
+    if (tenantId) {
+      const { error: tenantErr } = await supabase
+        .from("tenants")
+        .update({
+          product_availability: {
+            categories: nextCategories,
+            products: nextProducts,
+            updated_at: nowIso,
+          },
+          updated_at: nowIso,
+        })
+        .eq("id", tenantId);
+      if (tenantErr) errorMsg = tenantErr.message;
+
+      if (productIdsToUpsert.length > 0) {
+        const rows = productIdsToUpsert.map((item) => ({
+          tenant_id: tenantId,
+          product_id: item.product_id,
+          available: item.available,
+          updated_at: nowIso,
+        }));
+        const { error: prodError } = await supabase
+          .from("product_availability")
+          .upsert(rows, { onConflict: "tenant_id,product_id" });
+        if (prodError && !errorMsg) errorMsg = prodError.message;
       }
     }
+
+    if (isDefaultPrimaryTenant() && !tenantId) {
+      const { error: themeError } = await supabase.from("site_theme").upsert({
+        id: AVAILABILITY_THEME_ROW_ID,
+        theme_data: {
+          categories: nextCategories,
+          products: nextProducts,
+          updated_at: nowIso,
+        },
+        updated_at: nowIso,
+      });
+      if (themeError) errorMsg = themeError.message;
+    }
+  } catch (err: unknown) {
+    if (!errorMsg) errorMsg = err instanceof Error ? err.message : String(err);
   }
 
   return { success: !errorMsg, error: errorMsg };
@@ -325,17 +400,35 @@ export async function setCategoryAvailability(
 }
 
 function ensureAvailabilityChannel() {
-  if (typeof window === "undefined" || globalAvailabilityChannel) return;
+  const tenantKey = getActiveTenantId() || getActiveTenantSlug();
+  if (typeof window === "undefined") return;
+  if (globalAvailabilityChannel && subscribedTenantKey === tenantKey) return;
+
+  if (globalAvailabilityChannel) {
+    try {
+      supabase.removeChannel(globalAvailabilityChannel);
+    } catch {
+      // ignore
+    }
+    globalAvailabilityChannel = null;
+    isAvailabilityChannelSubscribed = false;
+  }
+
+  subscribedTenantKey = tenantKey;
 
   try {
-    globalAvailabilityChannel = supabase
-      .channel("product-availability-bus", {
+    const tenantId = getActiveTenantId();
+    const channel = supabase
+      .channel(`product-availability-rt-${tenantKey}`, {
         config: { broadcast: { self: false } },
       })
       .on(
         "broadcast",
         { event: "availability-updated" },
-        async (payload: { payload?: { snapshot?: AvailabilitySnapshot; next?: ProductAvailabilityMap } }) => {
+        async (payload: {
+          payload?: { slug?: string; snapshot?: AvailabilitySnapshot; next?: ProductAvailabilityMap };
+        }) => {
+          if (payload?.payload?.slug && payload.payload.slug !== getActiveTenantSlug()) return;
           if (payload?.payload?.snapshot) {
             saveLocalSnapshot(payload.payload.snapshot, false);
           } else if (payload?.payload?.next) {
@@ -348,33 +441,38 @@ function ensureAvailabilityChannel() {
           }
           notifyAvailabilitySubscribers();
         }
-      )
-      .on(
+      );
+
+    if (tenantId) {
+      channel.on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "product_availability" },
+        { event: "*", schema: "public", table: "tenants", filter: `id=eq.${tenantId}` },
         async () => {
           await fetchAvailabilitySnapshot();
           notifyAvailabilitySubscribers();
         }
-      )
-      .on(
+      );
+    } else {
+      channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table: "site_theme", filter: `id=eq.${AVAILABILITY_THEME_ROW_ID}` },
         async () => {
           await fetchAvailabilitySnapshot();
           notifyAvailabilitySubscribers();
         }
-      )
-      .subscribe((status) => {
-        isAvailabilityChannelSubscribed = status === "SUBSCRIBED";
-        if (status === "SUBSCRIBED" && pendingAvailabilityBroadcast) {
-          pendingAvailabilityBroadcast = false;
-          sendAvailabilityBroadcastSignal({
-            products: getProductAvailability(),
-            categories: getCategoryAvailability(),
-          });
-        }
-      });
+      );
+    }
+
+    globalAvailabilityChannel = channel.subscribe((status) => {
+      isAvailabilityChannelSubscribed = status === "SUBSCRIBED";
+      if (status === "SUBSCRIBED" && pendingAvailabilityBroadcast) {
+        pendingAvailabilityBroadcast = false;
+        sendAvailabilityBroadcastSignal({
+          products: getProductAvailability(),
+          categories: getCategoryAvailability(),
+        });
+      }
+    });
   } catch (err) {
     console.warn("Nao foi possivel conectar canal de estoque:", err);
   }
@@ -393,6 +491,7 @@ export function subscribeProductAvailability(onChange: () => void) {
         // ignore
       }
       globalAvailabilityChannel = null;
+      subscribedTenantKey = null;
       isAvailabilityChannelSubscribed = false;
       pendingAvailabilityBroadcast = false;
     }

@@ -8,6 +8,7 @@ import {
   type DeliverySettings,
 } from "../data/deliverySettings";
 import { useTheme } from "../context/ThemeContext";
+import { useTenant } from "../context/TenantContext";
 import { RESTAURANT_CONFIG, buildWhatsAppUrl } from "../config/restaurant";
 import { geocodeLocation, haversineDistanceKm, resolveCepAddress } from "../lib/distance";
 import {
@@ -26,6 +27,7 @@ type Props = {
 export default function CheckoutDialog({ open, onOpenChange }: Props) {
   const { cartItems, clearCart, totalPrice } = useCart();
   const { settings: themeSettings } = useTheme();
+  const { tenantId, subscriptionValid } = useTenant();
 
   const [name, setName] = useState("");
   const [street, setStreet] = useState("");
@@ -265,8 +267,8 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
   if (!open) return null;
 
   const send = async () => {
-    if (!storeOpen) {
-      alert("A loja está fechada no momento e não está aceitando pedidos.");
+    if (!storeOpen || !subscriptionValid) {
+      alert("A loja está indisponível no momento e não está aceitando pedidos.");
       return;
     }
 
@@ -288,6 +290,7 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
         .from("customers")
         .insert([
           {
+            ...(tenantId ? { tenant_id: tenantId } : {}),
             name,
             phone,
             street,
@@ -307,6 +310,7 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
       const baseNotes = cartItems.map((i) => i.observation).filter(Boolean).join(" | ");
 
       const primaryPayload = {
+        ...(tenantId ? { tenant_id: tenantId } : {}),
         customer_name: name,
         customer_phone: phone,
         street,
@@ -337,6 +341,7 @@ export default function CheckoutDialog({ open, onOpenChange }: Props) {
 
         await supabase.from("orders").insert([
           {
+            ...(tenantId ? { tenant_id: tenantId } : {}),
             customer_name: name,
             customer_phone: phone,
             street,

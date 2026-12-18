@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import type { ReactNode } from "react";
+import { getActiveTenantSlug, getTenantStorageKey, subscribeActiveTenant } from "../lib/tenantScope";
 
 export type Product = {
   id: number;
@@ -58,24 +59,33 @@ type ProviderProps = {
 };
 
 export function CartProvider({ children }: ProviderProps) {
+  const [tenantKey, setTenantKey] = useState(() => getActiveTenantSlug());
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
-  // Carrega do LocalStorage
   useEffect(() => {
-    const savedCart = localStorage.getItem("restaurant_modelo_cart");
-
-    if (savedCart) {
-      setCartItems(JSON.parse(savedCart));
-    }
+    return subscribeActiveTenant(() => {
+      setTenantKey(getActiveTenantSlug());
+    });
   }, []);
 
-  // Salva no LocalStorage
+  // Carrega do LocalStorage isolado por restaurante
   useEffect(() => {
-    localStorage.setItem(
-      "restaurant_modelo_cart",
-      JSON.stringify(cartItems)
-    );
-  }, [cartItems]);
+    try {
+      const savedCart = localStorage.getItem(getTenantStorageKey("nuvora_cart"));
+      setCartItems(savedCart ? JSON.parse(savedCart) : []);
+    } catch {
+      setCartItems([]);
+    }
+  }, [tenantKey]);
+
+  // Salva no LocalStorage isolado por restaurante
+  useEffect(() => {
+    try {
+      localStorage.setItem(getTenantStorageKey("nuvora_cart"), JSON.stringify(cartItems));
+    } catch {
+      // ignore
+    }
+  }, [cartItems, tenantKey]);
 
   const addToCart = (product: Product) => {
     setCartItems((currentItems) => {

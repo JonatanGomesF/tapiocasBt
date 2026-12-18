@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../services/supabase";
 import AdminLayout from "../components/AdminLayout";
+import { useTenant } from "../context/TenantContext";
 import RevenueGraph from "../components/RevenueGraph";
 import { printOrderReceipt, generateQrCodeDataUrl, extractOrderMapsUrl } from "../services/usbPrinter";
 import BalcaoModal from "../components/BalcaoModal";
@@ -167,6 +168,7 @@ function getLocalDateString(d: Date = new Date()): string {
 }
 
 export default function AdminDashboard() {
+  const { tenantId } = useTenant();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [storeStatus, setStoreStatus] = useState<StoreStatusConfig>(() => getStoreStatusConfig());
@@ -252,11 +254,19 @@ export default function AdminDashboard() {
     setRefreshing(true);
 
     try {
+      let ordersQ = supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(300);
+      let customersQ = supabase.from("customers").select("id", { count: "exact", head: true });
+      let comandasQ = supabase.from("comandas").select("id", { count: "exact", head: true }).eq("status", "open");
+      if (tenantId) {
+        ordersQ = ordersQ.eq("tenant_id", tenantId);
+        customersQ = customersQ.eq("tenant_id", tenantId);
+        comandasQ = comandasQ.eq("tenant_id", tenantId);
+      }
       const [statusCfg, ordersRes, customersRes, comandasRes] = await Promise.all([
         fetchStoreStatusConfig(),
-        supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(300),
-        supabase.from("customers").select("id", { count: "exact", head: true }),
-        supabase.from("comandas").select("id", { count: "exact", head: true }).eq("status", "open"),
+        ordersQ,
+        customersQ,
+        comandasQ,
       ]);
 
       setStoreStatus(statusCfg);
@@ -288,15 +298,17 @@ export default function AdminDashboard() {
       setStoreStatus(latest);
     });
     return () => unsubStore();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId]);
 
   // ── Supabase Realtime Subscription: listens to INSERT, UPDATE, DELETE ──
   useEffect(() => {
+    const filter = tenantId ? `tenant_id=eq.${tenantId}` : undefined;
     const channel = supabase
-      .channel("admin-dashboard-orders-realtime")
+      .channel(`admin-dashboard-orders-${tenantId || "default"}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "orders" },
+        { event: "*", schema: "public", table: "orders", ...(filter ? { filter } : {}) },
         (payload) => {
           if (payload.eventType === "INSERT") {
             const newOrder = payload.new as Order;
@@ -326,12 +338,14 @@ export default function AdminDashboard() {
       )
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "comandas" },
+        { event: "*", schema: "public", table: "comandas", ...(filter ? { filter } : {}) },
         async () => {
-          const { count, error } = await supabase
+          let q = supabase
             .from("comandas")
             .select("id", { count: "exact", head: true })
             .eq("status", "open");
+          if (tenantId) q = q.eq("tenant_id", tenantId);
+          const { count, error } = await q;
           if (!error) setOpenComandasCount(count ?? 0);
         }
       )
@@ -340,7 +354,7 @@ export default function AdminDashboard() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [tenantId]);
 
   // ── Auto-refresh interval (polling fallback every 10 seconds for consistency) ──
   useEffect(() => {
@@ -348,7 +362,8 @@ export default function AdminDashboard() {
       loadData(true);
     }, 10000);
     return () => window.clearInterval(interval);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId]);
 
   // ── Toggle restaurant status (tempo real no cardápio e no Supabase) ──
   const toggleOpen = async () => {
@@ -493,7 +508,9 @@ export default function AdminDashboard() {
   const handleAdvanceStatus = async (orderId: number, nextStatus: string) => {
     setAdvancingId(orderId);
     try {
-      const { error } = await supabase.from("orders").update({ status: nextStatus }).eq("id", orderId);
+      let uq = supabase.from("orders").update({ status: nextStatus }).eq("id", orderId);
+      if (tenantId) uq = uq.eq("tenant_id", tenantId);
+      const { error } = await uq;
       if (error) throw error;
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)));
       showToast(`Pedido #${orderId} atualizado para "${STATUS_CONFIG[nextStatus]?.label || nextStatus}" no Supabase!`);
@@ -548,7 +565,9 @@ export default function AdminDashboard() {
         items: editForm.items,
       };
 
-      const { error } = await supabase.from("orders").update(payload).eq("id", editingOrder.id);
+      let uq = supabase.from("orders").update(payload).eq("id", editingOrder.id);
+      if (tenantId) uq = uq.eq("tenant_id", tenantId);
+      const { error } = await uq;
 
       if (error) {
         throw error;
@@ -570,7 +589,9 @@ export default function AdminDashboard() {
     setIsDeleting(true);
 
     try {
-      const { error } = await supabase.from("orders").delete().eq("id", deletingOrder.id);
+      let dq = supabase.from("orders").delete().eq("id", deletingOrder.id);
+      if (tenantId) dq = dq.eq("tenant_id", tenantId);
+      const { error } = await dq;
       if (error) {
         throw error;
       }

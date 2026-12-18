@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
+import { useTenant } from "../context/TenantContext";
 import AdminLayout from "../components/AdminLayout";
 import { useTheme } from "../context/ThemeContext";
 import { getRestaurantSlug } from "../config/restaurant";
@@ -20,21 +21,24 @@ type Customer = {
 
 export default function AdminClientes() {
   const { settings } = useTheme();
+  const { tenantId } = useTenant();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading]     = useState(true);
   const [search, setSearch]       = useState("");
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase
+    let q = supabase
       .from("customers")
       .select("*")
       .order("created_at", { ascending: false });
+    if (tenantId) q = q.eq("tenant_id", tenantId);
+    const { data } = await q;
     setCustomers(data ?? []);
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [tenantId]);
 
   const filtered = customers.filter((c) => {
     if (!search) return true;
@@ -44,7 +48,9 @@ export default function AdminClientes() {
 
   const deleteCustomer = async (id: number) => {
     if (!confirm("Excluir este cliente? Esta ação é irreversível.")) return;
-    const { error } = await supabase.from("customers").delete().eq("id", id);
+    let q = supabase.from("customers").delete().eq("id", id);
+    if (tenantId) q = q.eq("tenant_id", tenantId);
+    const { error } = await q;
     if (error) {
       alert("Erro ao excluir cliente: " + error.message);
       return;

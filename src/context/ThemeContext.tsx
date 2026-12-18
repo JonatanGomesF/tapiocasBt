@@ -6,9 +6,14 @@ import {
   buildWhatsAppUrl,
   getWhatsAppDigits,
 } from "../config/restaurant";
+import { useTenant } from "./TenantContext";
+import {
+  getTenantStorageKey,
+  isDefaultPrimaryTenant,
+  type ActiveTenantSnapshot,
+} from "../lib/tenantScope";
 
 export interface ThemeSettings {
-  // Cores
   primaryColor: string;
   primaryHover: string;
   bgColor: string;
@@ -17,11 +22,8 @@ export interface ThemeSettings {
   subtitleColor: string;
   bodyTextColor: string;
   lightTextColor: string;
-
-  // Fontes
   fontFamily: string;
 
-  // Identidade Comercial & Localização
   logoUrl: string;
   addressStreet: string;
   addressCityState: string;
@@ -30,7 +32,6 @@ export interface ThemeSettings {
   mapImageUrl: string;
   whatsappNumber: string;
 
-  // Seção Hero
   heroTitle: string;
   heroBadge: string;
   heroTagline: string;
@@ -39,7 +40,6 @@ export interface ThemeSettings {
   heroWhatsappLink: string;
   heroBgImage: string;
 
-  // Seção Sobre Nós
   aboutTitle: string;
   aboutText: string;
   aboutLeftTitle: string;
@@ -48,27 +48,21 @@ export interface ThemeSettings {
   aboutRightDesc: string;
   aboutImages: string[];
 
-  // Seção Cardápio
   menuSubtitle: string;
 
-  // Seção Banner Meio (Parallax)
   middleTitle: string;
   middleSubtitle: string;
   middleButtonText: string;
   middleBgImage: string;
 
-  // Seção Contato
   contactTitle: string;
   contactSubtitle: string;
   contactPhone: string;
   contactHours: string;
 
-  // Rodapé
   footerCopy: string;
   footerDescription: string;
   footerSubCopy: string;
-
-  // Custom CSS livre
   customCss: string;
 }
 
@@ -128,6 +122,43 @@ export const defaultThemeSettings: ThemeSettings = {
   customCss: "",
 };
 
+function buildBaseSettingsForTenant(tenant: ActiveTenantSnapshot | null): ThemeSettings {
+  if (!tenant || tenant.slug === "tapiocas-bt") {
+    return defaultThemeSettings;
+  }
+
+  const name = tenant.name || "Restaurante";
+  const whatsapp = getWhatsAppDigits(tenant.whatsapp_number || tenant.phone || "");
+
+  return {
+    ...defaultThemeSettings,
+    logoUrl: tenant.logo_url || "/logo.svg",
+    addressStreet: tenant.address_street || "Endereço a definir",
+    addressCityState: tenant.address_city_state || "",
+    cep: tenant.cep || "",
+    mapsUrl: tenant.maps_url || "",
+    whatsappNumber: whatsapp,
+    heroTitle: name,
+    heroBadge: "SABOR • QUALIDADE • BOM ATENDIMENTO",
+    heroTagline: `Bem-vindo ao ${name}!\nFaça seu pedido online com praticidade e rapidez.`,
+    heroWhatsappLink: buildWhatsAppUrl(whatsapp),
+    aboutTitle: `Sobre ${name}`,
+    aboutText: `${name} prepara cada pedido na hora com ingredientes frescos e selecionados para levar qualidade até você.`,
+    aboutLeftTitle: "PREPARO NA HORA",
+    aboutLeftDesc: "Ingredientes frescos e preparo artesanal em cada pedido.",
+    aboutRightTitle: "QUALIDADE & SABOR",
+    aboutRightDesc: "Receitas selecionadas com muito capricho para encantar você.",
+    menuSubtitle: `Conheça as opções preparadas na hora pelo ${name}.`,
+    middleTitle: "QUALIDADE E BOM ATENDIMENTO",
+    middleSubtitle: `Peça agora no ${name} e receba quentinho no conforto da sua casa!`,
+    contactSubtitle: `${name} • Delivery & Retirada`,
+    contactPhone: tenant.phone || "(00) 00000-0000",
+    footerCopy: `© ${new Date().getFullYear()} ${name.toUpperCase()}. TODOS OS DIREITOS RESERVADOS.`,
+    footerDescription: `${name} — Ingredientes selecionados e atendimento ágil para você.`,
+    footerSubCopy: "Sabor • Qualidade • Bom Atendimento • Todos os direitos reservados.",
+  };
+}
+
 interface ThemeContextType {
   settings: ThemeSettings;
   updateSettings: (newSettings: Partial<ThemeSettings>) => Promise<boolean>;
@@ -137,8 +168,11 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | null>(null);
 
-function normalizeThemeSettings(raw: Partial<ThemeSettings>): ThemeSettings {
-  const merged: ThemeSettings = { ...defaultThemeSettings, ...raw };
+function normalizeThemeSettings(
+  raw: Partial<ThemeSettings>,
+  base: ThemeSettings = defaultThemeSettings
+): ThemeSettings {
+  const merged: ThemeSettings = { ...base, ...raw };
   const resolvedWhatsapp = getWhatsAppDigits(merged.whatsappNumber || merged.heroWhatsappLink);
   merged.whatsappNumber = resolvedWhatsapp;
   if (!merged.heroWhatsappLink && resolvedWhatsapp) {
@@ -148,17 +182,8 @@ function normalizeThemeSettings(raw: Partial<ThemeSettings>): ThemeSettings {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [settings, setSettings] = useState<ThemeSettings>(() => {
-    const saved = localStorage.getItem(THEME_SETTINGS_STORAGE_KEY);
-    if (saved) {
-      try {
-        return normalizeThemeSettings(JSON.parse(saved));
-      } catch {
-        return defaultThemeSettings;
-      }
-    }
-    return defaultThemeSettings;
-  });
+  const { tenant, tenantId, tenantSlug } = useTenant();
+  const [settings, setSettings] = useState<ThemeSettings>(() => defaultThemeSettings);
   const [loading, setLoading] = useState(true);
 
   const applyStyles = (theme: ThemeSettings) => {
@@ -204,46 +229,82 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const loadTheme = async () => {
     setLoading(true);
+    const base = buildBaseSettingsForTenant(tenant);
+    const storageKey = getTenantStorageKey(THEME_SETTINGS_STORAGE_KEY);
+
     try {
-      if (!isSupabaseConfigured) {
-        applyStyles(settings);
+      if (tenant?.theme_data && Object.keys(tenant.theme_data).length > 0) {
+        const merged = normalizeThemeSettings(tenant.theme_data as Partial<ThemeSettings>, base);
+        setSettings(merged);
+        localStorage.setItem(storageKey, JSON.stringify(merged));
+        applyStyles(merged);
         return;
       }
 
-      const { data, error } = await supabase
-        .from("site_theme")
-        .select("theme_data")
-        .eq("id", 1)
-        .single();
+      if (isSupabaseConfigured && tenantId) {
+        const { data, error } = await supabase
+          .from("tenants")
+          .select("theme_data")
+          .eq("id", tenantId)
+          .maybeSingle();
 
-      if (!error && data?.theme_data) {
-        const mergedSettings = normalizeThemeSettings(data.theme_data);
-        setSettings(mergedSettings);
-        localStorage.setItem(THEME_SETTINGS_STORAGE_KEY, JSON.stringify(mergedSettings));
-        applyStyles(mergedSettings);
+        if (!error && data?.theme_data && Object.keys(data.theme_data).length > 0) {
+          const merged = normalizeThemeSettings(data.theme_data as Partial<ThemeSettings>, base);
+          setSettings(merged);
+          localStorage.setItem(storageKey, JSON.stringify(merged));
+          applyStyles(merged);
+          return;
+        }
+      }
+
+      if (isSupabaseConfigured && isDefaultPrimaryTenant() && !tenantId) {
+        const { data, error } = await supabase
+          .from("site_theme")
+          .select("theme_data")
+          .eq("id", 1)
+          .maybeSingle();
+
+        if (!error && data?.theme_data && Object.keys(data.theme_data).length > 0) {
+          const merged = normalizeThemeSettings(data.theme_data as Partial<ThemeSettings>, base);
+          setSettings(merged);
+          localStorage.setItem(storageKey, JSON.stringify(merged));
+          applyStyles(merged);
+          return;
+        }
+      }
+
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = normalizeThemeSettings(JSON.parse(saved) as Partial<ThemeSettings>, base);
+        setSettings(parsed);
+        applyStyles(parsed);
       } else {
-        applyStyles(settings);
+        setSettings(base);
+        applyStyles(base);
       }
     } catch (err) {
       console.warn("Erro ao buscar tema do Supabase, utilizando local/default:", err);
-      applyStyles(settings);
+      setSettings(base);
+      applyStyles(base);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadTheme();
-  }, []);
+    void loadTheme();
+  }, [tenantId, tenantSlug, tenant?.theme_data]);
 
   useEffect(() => {
     applyStyles(settings);
   }, [settings]);
 
   const updateSettings = async (newSettings: Partial<ThemeSettings>) => {
-    const updated = normalizeThemeSettings({ ...settings, ...newSettings });
+    const base = buildBaseSettingsForTenant(tenant);
+    const updated = normalizeThemeSettings({ ...settings, ...newSettings }, base);
+    const storageKey = getTenantStorageKey(THEME_SETTINGS_STORAGE_KEY);
     setSettings(updated);
-    localStorage.setItem(THEME_SETTINGS_STORAGE_KEY, JSON.stringify(updated));
+    localStorage.setItem(storageKey, JSON.stringify(updated));
     applyStyles(updated);
 
     if (!isSupabaseConfigured) {
@@ -251,16 +312,38 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const { error } = await supabase.from("site_theme").upsert({
-        id: 1,
-        theme_data: updated,
-        updated_at: new Date().toISOString(),
-      });
+      const nowIso = new Date().toISOString();
+      if (tenantId) {
+        const { error } = await supabase
+          .from("tenants")
+          .update({
+            name: updated.heroTitle || tenant?.name || "Restaurante",
+            logo_url: updated.logoUrl || "",
+            phone: updated.contactPhone || "",
+            whatsapp_number: updated.whatsappNumber || "",
+            address_street: updated.addressStreet || "",
+            address_city_state: updated.addressCityState || "",
+            cep: updated.cep || "",
+            maps_url: updated.mapsUrl || "",
+            theme_data: updated,
+            updated_at: nowIso,
+          })
+          .eq("id", tenantId);
 
-      if (error) {
-        console.error("Erro ao salvar tema no Supabase:", error);
-        return false;
+        if (error) {
+          console.error("Erro ao salvar tema do tenant no Supabase:", error);
+          return false;
+        }
       }
+
+      if (isDefaultPrimaryTenant()) {
+        await supabase.from("site_theme").upsert({
+          id: 1,
+          theme_data: updated,
+          updated_at: nowIso,
+        });
+      }
+
       return true;
     } catch (err) {
       console.error("Erro na requisição para salvar tema:", err);

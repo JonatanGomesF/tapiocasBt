@@ -25,9 +25,11 @@ import {
   type MenuCatalog,
 } from "../lib/menuCatalog";
 import type { Product } from "../data/products";
-import { Phone, MapPin, Sparkles, MessageCircle, ChevronUp, ShieldCheck, Heart, Navigation, ExternalLink, PauseCircle, Lock } from "lucide-react";
+import { Phone, MapPin, Sparkles, MessageCircle, ChevronUp, ShieldCheck, Heart, Navigation, ExternalLink, PauseCircle, Lock, Store } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
+import { useTenant } from "../context/TenantContext";
 import { RESTAURANT_CONFIG, buildWhatsAppUrl } from "../config/restaurant";
+import { isDefaultPrimaryTenant } from "../lib/tenantScope";
 import { smoothScrollTo } from "../lib/smoothScroll";
 import {
   STORE_STATUS_EVENT,
@@ -49,6 +51,7 @@ export default function Home() {
   const { addToCart } = useCart();
   const promotions = usePromotions();
   const { settings } = useTheme();
+  const { tenant, tenantId, tenantSlug, subscriptionValid, tenantLoading, tenantNotFound } = useTenant();
   
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [catalog, setCatalog] = useState(() => getMenuCatalog());
@@ -206,7 +209,7 @@ export default function Home() {
       unsubscribeCatalog();
       unsubscribeStoreStatus();
     };
-  }, []);
+  }, [tenantId, tenantSlug]);
 
   // Form states
   const [name, setName] = useState("");
@@ -240,12 +243,65 @@ export default function Home() {
     setMessage("");
   };
 
+  const showPrimarySpecialties =
+    isDefaultPrimaryTenant() || Boolean(settings.aboutImages?.some((u) => Boolean(u && u.trim())));
+
   const specialtyDishes = [
     { name: "Tapiocas Doces", img: (settings.aboutImages && settings.aboutImages[0]) || docesImg },
     { name: "Tapiocas Salgadas", img: (settings.aboutImages && settings.aboutImages[1]) || salgadasImg },
     { name: "Tapiocas Rendadas", img: (settings.aboutImages && settings.aboutImages[2]) || rendadaImg },
     { name: "Clássicas", img: (settings.aboutImages && settings.aboutImages[3]) || classicasImg },
   ];
+
+  if (tenantLoading) {
+    return (
+      <div className="min-h-[80vh] bg-white flex flex-col items-center justify-center px-6 text-center font-sans-montserrat">
+        <div className="w-12 h-12 rounded-2xl border-4 border-orange-200 border-t-[#FF7A00] animate-spin mb-4" />
+        <p className="text-sm font-bold text-slate-500">Carregando cardápio...</p>
+      </div>
+    );
+  }
+
+  if (tenantNotFound) {
+    return (
+      <div className="min-h-[80vh] bg-slate-50 flex flex-col items-center justify-center px-6 text-center font-sans-montserrat">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-slate-200 p-8 shadow-xl space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+            <Store size={28} />
+          </div>
+          <h1 className="text-2xl font-black text-slate-900">Restaurante não encontrado</h1>
+          <p className="text-sm text-slate-500">
+            Verifique o link informado e tente novamente.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Regra crítica SaaS: se o restaurante NÃO for pagante/ativo nem em teste válido, exibe "Loja indisponível" e oculta todo o cardápio
+  if (!subscriptionValid) {
+    const logo = tenant?.logo_url || settings.logoUrl || "/logo.svg";
+    const restaurantName = tenant?.name || settings.heroTitle || "Restaurante";
+    return (
+      <div className="min-h-[80vh] bg-slate-50 flex flex-col items-center justify-center px-6 py-16 text-center font-sans-montserrat">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-slate-200 p-8 shadow-xl space-y-5">
+          <div className="w-20 h-20 rounded-2xl bg-white border border-slate-200 p-1.5 mx-auto shadow-sm flex items-center justify-center overflow-hidden">
+            <img src={logo} alt={restaurantName} className="w-full h-full object-contain rounded-xl" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-black text-[#0C2340]">{restaurantName}</h1>
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black uppercase tracking-wider">
+              <Lock size={14} />
+              <span>Loja indisponível</span>
+            </div>
+            <p className="text-xs text-slate-500 pt-1 leading-relaxed">
+              Esta loja está temporariamente indisponível no momento.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white text-slate-800 font-sans-montserrat">
@@ -422,7 +478,8 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Fotos dos destaques da Tapiocas BT */}
+          {/* Fotos dos destaques */}
+          {showPrimarySpecialties && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mt-10 select-none max-w-4xl mx-auto">
             {specialtyDishes.map((dish, i) => (
               <div
@@ -442,6 +499,7 @@ export default function Home() {
               </div>
             ))}
           </div>
+          )}
         </div>
       </section>
 

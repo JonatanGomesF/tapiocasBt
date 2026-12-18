@@ -3,6 +3,7 @@ import { supabase } from "../services/supabase";
 import { printOrderReceipt, generateQrCodeDataUrl, extractOrderMapsUrl } from "../services/usbPrinter";
 import { getActiveRestaurantIdentity } from "../config/restaurant";
 import AdminLayout from "../components/AdminLayout";
+import { useTenant } from "../context/TenantContext";
 import {
   RefreshCw,
   Search,
@@ -185,6 +186,7 @@ export function formatOrderReceipt(order: Order) {
 }
 
 export default function AdminPedidos() {
+  const { tenantId } = useTenant();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -224,6 +226,7 @@ export default function AdminPedidos() {
   const load = async (options?: { notifyNewOrders?: boolean }) => {
     setLoading(true);
     let q = supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100);
+    if (tenantId) q = q.eq("tenant_id", tenantId);
     if (viewMode === "table" && filterStatus !== "all") q = q.eq("status", filterStatus);
     const { data } = await q;
     const loadedOrders = data ?? [];
@@ -244,7 +247,8 @@ export default function AdminPedidos() {
 
   useEffect(() => {
     load();
-  }, [filterStatus, viewMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterStatus, viewMode, tenantId]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -252,14 +256,16 @@ export default function AdminPedidos() {
     }, 8000);
 
     return () => window.clearInterval(interval);
-  }, [filterStatus, viewMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterStatus, viewMode, tenantId]);
 
   useEffect(() => {
+    const filter = tenantId ? `tenant_id=eq.${tenantId}` : undefined;
     const channel = supabase
-      .channel("realtime-orders-v2")
+      .channel(`realtime-orders-v2-${tenantId || "default"}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "orders" },
+        { event: "*", schema: "public", table: "orders", ...(filter ? { filter } : {}) },
         (payload) => {
           if (payload.eventType === "INSERT") {
             const newOrder = payload.new as Order;
@@ -289,7 +295,8 @@ export default function AdminPedidos() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId]);
 
   const updateStatus = async (id: number, newStatus: string, opts?: { autoschedule?: boolean }) => {
     setUpdating(id);
@@ -298,7 +305,9 @@ export default function AdminPedidos() {
       clearScheduled(id);
     }
 
-    await supabase.from("orders").update({ status: newStatus }).eq("id", id);
+    let uq = supabase.from("orders").update({ status: newStatus }).eq("id", id);
+    if (tenantId) uq = uq.eq("tenant_id", tenantId);
+    await uq;
     setOrders((prev) => prev.map((o) => o.id === id ? { ...o, status: newStatus } : o));
     if (selected?.id === id) setSelected((prev) => prev ? { ...prev, status: newStatus } : prev);
 
@@ -372,7 +381,9 @@ export default function AdminPedidos() {
 
   const deleteOrder = async (id: number) => {
     if (!confirm("Excluir este pedido? Esta ação é irreversível.")) return;
-    const { error } = await supabase.from("orders").delete().eq("id", id);
+    let dq = supabase.from("orders").delete().eq("id", id);
+    if (tenantId) dq = dq.eq("tenant_id", tenantId);
+    const { error } = await dq;
     if (error) {
       alert("Erro ao excluir pedido: " + error.message);
       return;

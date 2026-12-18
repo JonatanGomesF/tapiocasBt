@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { supabase } from "../services/supabase";
+import { supabase, isSupabaseConfigured } from "../services/supabase";
+import { useTenant } from "../context/TenantContext";
 import {
   MENU_CATALOG_EVENT,
   fetchMenuCatalog,
@@ -17,11 +18,29 @@ type Promotion = {
 };
 
 export default function PromotionBanner() {
+  const { tenantId, subscriptionValid } = useTenant();
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [products, setProducts] = useState(() => getMenuCatalog().products);
 
   useEffect(() => {
-    loadPromotions();
+    if (!subscriptionValid) {
+      setPromotions([]);
+      return;
+    }
+
+    async function loadPromotions() {
+      if (!isSupabaseConfigured) return;
+      let query = supabase.from("promotions").select("*").eq("active", true);
+      if (tenantId) {
+        query = query.eq("tenant_id", tenantId);
+      }
+      const { data } = await query;
+      if (data) {
+        setPromotions(data);
+      }
+    }
+
+    void loadPromotions();
     fetchMenuCatalog().then((cat) => setProducts(cat.products));
 
     const updateProducts = () => setProducts(getMenuCatalog().products);
@@ -34,18 +53,7 @@ export default function PromotionBanner() {
       window.removeEventListener(MENU_CATALOG_EVENT, updateProducts);
       unsubscribeCatalog();
     };
-  }, []);
-
-  async function loadPromotions() {
-    const { data } = await supabase
-      .from("promotions")
-      .select("*")
-      .eq("active", true);
-
-    if (data) {
-      setPromotions(data);
-    }
-  }
+  }, [tenantId, subscriptionValid]);
 
   if (promotions.length === 0) return null;
 

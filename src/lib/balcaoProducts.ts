@@ -1,4 +1,11 @@
-import { supabase } from "../services/supabase";
+import { supabase, isSupabaseConfigured } from "../services/supabase";
+import {
+  getActiveTenant,
+  getActiveTenantId,
+  getActiveTenantSlug,
+  getTenantStorageKey,
+  isDefaultPrimaryTenant,
+} from "./tenantScope";
 
 export type BalcaoProduct = {
   id: string;
@@ -59,19 +66,19 @@ function notifySubscribers(products: BalcaoProduct[]) {
   }
 }
 
-// BroadcastChannel para sincronizar instantaneamente entre abas abertas no mesmo navegador
 const localBroadcast =
   typeof window !== "undefined" && "BroadcastChannel" in window
-    ? new BroadcastChannel("restaurant_modelo_balcao_bus")
+    ? new BroadcastChannel("nuvora_balcao_bus")
     : null;
 
 if (localBroadcast) {
   localBroadcast.onmessage = (event) => {
+    if (event.data?.slug && event.data.slug !== getActiveTenantSlug()) return;
     if (event.data?.products && Array.isArray(event.data.products)) {
       const items = event.data.products as BalcaoProduct[];
       if (typeof localStorage !== "undefined") {
         try {
-          localStorage.setItem(BALCAO_STORAGE_KEY, JSON.stringify(items));
+          localStorage.setItem(getTenantStorageKey(BALCAO_STORAGE_KEY), JSON.stringify(items));
         } catch {
           // ignore
         }
@@ -82,27 +89,31 @@ if (localBroadcast) {
 }
 
 export function getBalcaoProducts(): BalcaoProduct[] {
-  if (typeof localStorage === "undefined") return DEFAULT_BALCAO_PRODUCTS;
+  const fromTenant = getActiveTenant()?.balcao_products;
+  if (Array.isArray(fromTenant)) {
+    return fromTenant as BalcaoProduct[];
+  }
+
+  const fallback = isDefaultPrimaryTenant() ? DEFAULT_BALCAO_PRODUCTS : [];
+  if (typeof localStorage === "undefined") return fallback;
+
   try {
-    const raw = localStorage.getItem(BALCAO_STORAGE_KEY);
+    const raw = localStorage.getItem(getTenantStorageKey(BALCAO_STORAGE_KEY));
     if (!raw) {
-      localStorage.setItem(BALCAO_STORAGE_KEY, JSON.stringify(DEFAULT_BALCAO_PRODUCTS));
-      return DEFAULT_BALCAO_PRODUCTS;
+      localStorage.setItem(getTenantStorageKey(BALCAO_STORAGE_KEY), JSON.stringify(fallback));
+      return fallback;
     }
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed;
-    }
-    return DEFAULT_BALCAO_PRODUCTS;
+    return Array.isArray(parsed) ? parsed : fallback;
   } catch {
-    return DEFAULT_BALCAO_PRODUCTS;
+    return fallback;
   }
 }
 
 export function saveLocalBalcaoProducts(products: BalcaoProduct[]): BalcaoProduct[] {
   if (typeof localStorage !== "undefined") {
     try {
-      localStorage.setItem(BALCAO_STORAGE_KEY, JSON.stringify(products));
+      localStorage.setItem(getTenantStorageKey(BALCAO_STORAGE_KEY), JSON.stringify(products));
     } catch (err) {
       console.warn("Aviso ao salvar produtos de balcão localmente:", err);
     }
@@ -110,7 +121,7 @@ export function saveLocalBalcaoProducts(products: BalcaoProduct[]): BalcaoProduc
   notifySubscribers(products);
   if (localBroadcast) {
     try {
-      localBroadcast.postMessage({ products });
+      localBroadcast.postMessage({ slug: getActiveTenantSlug(), products });
     } catch {
       // ignore
     }
@@ -119,16 +130,32 @@ export function saveLocalBalcaoProducts(products: BalcaoProduct[]): BalcaoProduc
 }
 
 export async function fetchBalcaoProducts(): Promise<BalcaoProduct[]> {
-  try {
-    const { data, error } = await supabase
-      .from("site_theme")
-      .select("theme_data")
-      .eq("id", 3)
-      .maybeSingle();
+  if (!isSupabaseConfigured) return getBalcaoProducts();
+  const tenantId = getActiveTenantId();
 
-    if (!error && data?.theme_data && Array.isArray(data.theme_data.products)) {
-      return saveLocalBalcaoProducts(data.theme_data.products);
+  try {
+    if (tenantId) {
+      const { data, error } = await supabase
+        .from("tenants")
+        .select("balcao_products")
+        .eq("id", tenantId)
+        .maybeSingle();
+
+      if (!error && Array.isArray(data?.balcao_products)) {
+        return saveLocalBalcaoProducts(data.balcao_products as BalcaoProduct[]);
+      }
+    } else if (isDefaultPrimaryTenant()) {
+      const { data, error } = await supabase
+        .from("site_theme")
+        .select("theme_data")
+        .eq("id", 3)
+        .maybeSingle();
+
+      if (!error && data?.theme_data && Array.isArray(data.theme_data.products)) {
+        return saveLocalBalcaoProducts(data.theme_data.products);
+      }
     }
+
     return getBalcaoProducts();
   } catch (err) {
     console.warn("Não foi possível carregar produtos de balcão do Supabase:", err);
@@ -137,19 +164,31 @@ export async function fetchBalcaoProducts(): Promise<BalcaoProduct[]> {
 }
 
 export async function saveBalcaoProducts(products: BalcaoProduct[]): Promise<BalcaoProduct[]> {
-  // Salva localmente primeiro para resposta imediata
   saveLocalBalcaoProducts(products);
+  if (!isSupabaseConfigured) return products;
 
-  // Tenta sincronizar na nuvem (Supabase site_theme id: 3)
+  const tenantId = getActiveTenantId();
+  const nowIso = new Date().toISOString();
+
   try {
-    await supabase.from("site_theme").upsert({
-      id: 3,
-      theme_data: {
-        products,
-        updated_at: new Date().toISOString(),
-      },
-      updated_at: new Date().toISOString(),
-    });
+    if (tenantId) {
+      await supabase
+        .from("tenants")
+        .update({
+          balcao_products: products,
+          updated_at: nowIso,
+        })
+        .eq("id", tenantId);
+    } else if (isDefaultPrimaryTenant()) {
+      await supabase.from("site_theme").upsert({
+        id: 3,
+        theme_data: {
+          products,
+          updated_at: nowIso,
+        },
+        updated_at: nowIso,
+      });
+    }
   } catch (err) {
     console.warn("Aviso ao sincronizar produtos de balcão com Supabase:", err);
   }
@@ -163,4 +202,3 @@ export function subscribeBalcaoProducts(callback: (products: BalcaoProduct[]) =>
     subscribers.delete(callback);
   };
 }
-
