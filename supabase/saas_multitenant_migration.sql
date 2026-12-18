@@ -216,6 +216,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_comandas_tenant_code ON public.comandas(te
 -- Permite product_id igual em restaurantes diferentes em product_availability
 ALTER TABLE public.product_availability DROP CONSTRAINT IF EXISTS product_availability_pkey;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_product_availability_tenant_prod ON public.product_availability(tenant_id, product_id);
+ALTER TABLE public.product_availability REPLICA IDENTITY FULL;
 
 -- Índices por tenant_id
 CREATE INDEX IF NOT EXISTS idx_admins_tenant_id          ON public.admins(tenant_id);
