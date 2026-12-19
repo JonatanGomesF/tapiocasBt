@@ -4,7 +4,6 @@ import { supabase } from "../services/supabase";
 import { useTheme } from "../context/ThemeContext";
 import { useTenant } from "../context/TenantContext";
 import { parseStaffRoute } from "../lib/staffRoutes";
-import { RESTAURANT_CONFIG } from "../config/restaurant";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -128,7 +127,7 @@ export default function AdminLayout({ children }: Props) {
   const staffRoute = parseStaffRoute(location.pathname);
   const { settings } = useTheme();
   const { tenant, tenantSlug } = useTenant();
-  const brandName = tenant?.name || settings.heroTitle || RESTAURANT_CONFIG.name;
+  const brandName = tenant?.name || settings.heroTitle || "Minha Loja";
   const publicPath = tenantSlug ? `/${tenantSlug}` : "/";
 
   const logout = async () => {

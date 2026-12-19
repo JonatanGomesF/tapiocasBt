@@ -145,10 +145,13 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         if (resolved) {
           setTenant(resolved);
           setActiveTenant(resolved);
-        } else {
+        } else if (userEmail === "betotaniasouza@gmail.com") {
           const fallback = buildFallbackPrimaryTenant();
           setTenant(fallback);
           setActiveTenant(fallback);
+        } else {
+          setTenant(null);
+          setActiveTenant(null);
         }
         setSubscriptionValid(true);
         return;
@@ -217,6 +220,21 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     });
     return () => {
       active = false;
+    };
+  }, [resolveTenant]);
+
+  // Re-resolve imediatamente ao fazer login / logout no Auth (ex.: /admin/login -> /admin)
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        void resolveTenant();
+      }
+    });
+    return () => {
+      subscription.unsubscribe();
     };
   }, [resolveTenant]);
 

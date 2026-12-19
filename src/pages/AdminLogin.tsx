@@ -39,7 +39,7 @@ export default function AdminLogin() {
   const navigate = useNavigate();
   const location = useLocation();
   const staffRoute = parseStaffRoute(location.pathname);
-  const { tenant } = useTenant();
+  const { tenant, refreshTenant } = useTenant();
   const storeName = staffRoute.slug && tenant?.name ? tenant.name : "";
   const nuvoraLogoUrl = "/nuvora-food-logo.jpg";
 
@@ -101,6 +101,7 @@ export default function AdminLogin() {
         return;
       }
 
+      await refreshTenant();
       setLoading(false);
       navigate(profile.role === "waiter" ? staffRoute.garcomPath : staffRoute.adminBase);
     } catch (err: unknown) {

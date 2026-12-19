@@ -765,7 +765,15 @@ export default function Home() {
           <div className="flex flex-col items-center text-center max-w-xl mx-auto space-y-4 pb-12 border-b border-white/15">
             <div className="flex items-center justify-center gap-3">
               <div className="w-14 h-14 rounded-2xl bg-white p-1 shadow-lg border-2 border-orange-500/50 flex items-center justify-center">
-                <img src={settings.logoUrl || RESTAURANT_CONFIG.logoUrl} alt={settings.heroTitle} className="w-full h-full object-contain rounded-xl" />
+                <img
+                  src={
+                    settings.logoUrl ||
+                    tenant?.logo_url ||
+                    (isDefaultPrimaryTenant() ? RESTAURANT_CONFIG.logoUrl : "/logo.svg")
+                  }
+                  alt={settings.heroTitle || tenant?.name || "Restaurante"}
+                  className="w-full h-full object-contain rounded-xl"
+                />
               </div>
               <div className="text-left">
                 <h3 className="font-black text-2xl text-white tracking-tight leading-none">
