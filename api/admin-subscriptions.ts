@@ -109,6 +109,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             display_name: t.name,
             created_at: t.created_at || authUser?.created_at || new Date().toISOString(),
             is_admin: false,
+            has_auth: Boolean(authUser),
             status: sub?.status || "expired",
             trial_ends_at: sub?.trial_ends_at || null,
             paid_at: sub?.paid_at || null,
@@ -138,6 +139,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             display_name: (u.user_metadata?.full_name as string) || "Restaurante",
             created_at: u.created_at,
             is_admin: false,
+            has_auth: true,
             status: sub?.status || "expired",
             trial_ends_at: sub?.trial_ends_at || null,
             paid_at: sub?.paid_at || null,
@@ -211,51 +213,102 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           return res.status(400).json({ error: "Não foi possível resolver o usuário no Auth." });
         }
 
-        // 2. Cria o registro isolado do tenant com cardápio e tema próprios
-        const cleanTheme = {
-          primaryColor: "#FF7A00",
-          primaryHover: "#E85D04",
-          bgColor: "#FFFFFF",
-          darkBgColor: "#0B192C",
-          titleColor: "#0C2340",
-          subtitleColor: "#FF7A00",
-          bodyTextColor: "#334155",
-          lightTextColor: "#FFFFFF",
-          fontFamily: "'Montserrat', sans-serif",
-          logoUrl,
-          heroTitle: name,
-          heroBadge: "SABOR • QUALIDADE • BOM ATENDIMENTO",
-          heroTagline: `Bem-vindo ao ${name}!\nFaça seu pedido online com praticidade e rapidez.`,
-          heroButtonText: "Ver Cardápio",
-          heroButtonWhatsappText: "Pedir no WhatsApp",
-          contactTitle: "CONTATO & ATENDIMENTO",
-          contactSubtitle: `${name} • Delivery & Retirada`,
-          contactPhone: (body.phone || "").trim() || "(00) 00000-0000",
-          whatsappNumber: (body.whatsappNumber || "").replace(/\D/g, ""),
-          footerCopy: `© ${new Date().getFullYear()} ${name.toUpperCase()}. TODOS OS DIREITOS RESERVADOS.`,
-        };
-
-        const { data: createdTenant, error: tenantErr } = await supabaseAdmin
+        // 2. Verifica se já existe registro em tenants para esse e-mail ou slug
+        const { data: existingByEmail } = await supabaseAdmin
           .from("tenants")
-          .insert({
-            slug,
-            name,
-            owner_email: email,
-            logo_url: logoUrl,
-            monthly_price: monthlyPrice,
-            phone: (body.phone || "").trim(),
-            whatsapp_number: (body.whatsappNumber || "").replace(/\D/g, ""),
-            theme_data: cleanTheme,
-            menu_catalog: { categories: [], products: [] },
-            store_status: { mode: "manual", manualOpen: true },
-          })
-          .select()
-          .single();
+          .select("*")
+          .ilike("owner_email", email)
+          .maybeSingle();
 
-        if (tenantErr || !createdTenant) {
+        const { data: existingBySlug } = await supabaseAdmin
+          .from("tenants")
+          .select("id, owner_email")
+          .ilike("slug", slug)
+          .maybeSingle();
+
+        if (
+          existingBySlug &&
+          (!existingByEmail || existingBySlug.id !== existingByEmail.id)
+        ) {
           return res.status(400).json({
-            error: tenantErr?.message || "Erro ao cadastrar restaurante (verifique se slug ou e-mail já existem).",
+            error: `O slug "/${slug}" já está em uso por outro restaurante.`,
           });
+        }
+
+        let createdTenant = existingByEmail;
+
+        if (existingByEmail) {
+          const patch: Record<string, unknown> = {
+            name,
+            monthly_price: monthlyPrice,
+            updated_at: new Date().toISOString(),
+          };
+          if (logoUrl) patch.logo_url = logoUrl;
+          if ((body.phone || "").trim()) patch.phone = (body.phone || "").trim();
+          if ((body.whatsappNumber || "").replace(/\D/g, "")) {
+            patch.whatsapp_number = (body.whatsappNumber || "").replace(/\D/g, "");
+          }
+
+          const { data: updatedTenant, error: updErr } = await supabaseAdmin
+            .from("tenants")
+            .update(patch)
+            .eq("id", existingByEmail.id)
+            .select()
+            .single();
+
+          if (updErr || !updatedTenant) {
+            return res.status(400).json({
+              error: updErr?.message || "Erro ao vincular restaurante existente.",
+            });
+          }
+          createdTenant = updatedTenant;
+        } else {
+          const cleanTheme = {
+            primaryColor: "#FF7A00",
+            primaryHover: "#E85D04",
+            bgColor: "#FFFFFF",
+            darkBgColor: "#0B192C",
+            titleColor: "#0C2340",
+            subtitleColor: "#FF7A00",
+            bodyTextColor: "#334155",
+            lightTextColor: "#FFFFFF",
+            fontFamily: "'Montserrat', sans-serif",
+            logoUrl,
+            heroTitle: name,
+            heroBadge: "SABOR • QUALIDADE • BOM ATENDIMENTO",
+            heroTagline: `Bem-vindo ao ${name}!\nFaça seu pedido online com praticidade e rapidez.`,
+            heroButtonText: "Ver Cardápio",
+            heroButtonWhatsappText: "Pedir no WhatsApp",
+            contactTitle: "CONTATO & ATENDIMENTO",
+            contactSubtitle: `${name} • Delivery & Retirada`,
+            contactPhone: (body.phone || "").trim() || "(00) 00000-0000",
+            whatsappNumber: (body.whatsappNumber || "").replace(/\D/g, ""),
+            footerCopy: `© ${new Date().getFullYear()} ${name.toUpperCase()}. TODOS OS DIREITOS RESERVADOS.`,
+          };
+
+          const { data: insertedTenant, error: tenantErr } = await supabaseAdmin
+            .from("tenants")
+            .insert({
+              slug,
+              name,
+              owner_email: email,
+              logo_url: logoUrl,
+              monthly_price: monthlyPrice,
+              phone: (body.phone || "").trim(),
+              whatsapp_number: (body.whatsappNumber || "").replace(/\D/g, ""),
+              theme_data: cleanTheme,
+              menu_catalog: { categories: [], products: [] },
+              store_status: { mode: "manual", manualOpen: true },
+            })
+            .select()
+            .single();
+
+          if (tenantErr || !insertedTenant) {
+            return res.status(400).json({
+              error: tenantErr?.message || "Erro ao cadastrar restaurante (verifique se slug ou e-mail já existem).",
+            });
+          }
+          createdTenant = insertedTenant;
         }
 
         // 3. Vincula na tabela public.admins
@@ -353,7 +406,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (!targetAuthUser) {
         return res.status(404).json({
-          error: `Usuário ${cleanEmail} não encontrado no Supabase Auth.`,
+          error: `Usuário ${cleanEmail} ainda não tem login/senha no Supabase Auth. Clique em "Criar Login / Senha" no card da loja (ou em "Gerar Novo Restaurante" com este e-mail) para definir uma senha e liberar o acesso.`,
         });
       }
 

@@ -31,6 +31,7 @@ export interface MasterTenantRecord {
   display_name: string;
   created_at: string;
   is_admin: boolean;
+  has_auth?: boolean;
   status: "active" | "trial" | "expired";
   trial_ends_at: string | null;
   paid_at: string | null;
@@ -109,6 +110,7 @@ export default function MasterPanel() {
   const [newTrialDays, setNewTrialDays] = useState("3");
   const [newPhone, setNewPhone] = useState("");
   const [creatingTenant, setCreatingTenant] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -251,6 +253,7 @@ export default function MasterPanel() {
   const handleCreateTenant = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreatingTenant(true);
+    setModalError(null);
     setError(null);
     setFeedback(null);
 
@@ -293,7 +296,9 @@ export default function MasterPanel() {
       setNewPhone("");
       await loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao criar restaurante.");
+      const msg = err instanceof Error ? err.message : "Erro ao criar restaurante.";
+      setModalError(msg);
+      setError(msg);
     } finally {
       setCreatingTenant(false);
     }
@@ -357,7 +362,10 @@ export default function MasterPanel() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setCreateOpen(true)}
+              onClick={() => {
+                setModalError(null);
+                setCreateOpen(true);
+              }}
               className="inline-flex items-center gap-2 rounded-xl bg-[#FF7A00] hover:bg-[#E85D04] px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-orange-950/40 transition cursor-pointer"
             >
               <Plus className="h-4 w-4" />
@@ -667,39 +675,67 @@ export default function MasterPanel() {
                   </div>
 
                   {/* Controles rápidos de assinatura */}
-                  <div className="grid grid-cols-3 gap-2 pt-1">
-                    <button
-                      type="button"
-                      disabled={Boolean(busyKey)}
-                      onClick={() =>
-                        void runAction("grant_trial", u.email, Number(trialDays) || 3)
-                      }
-                      className="flex items-center justify-center gap-1 rounded-xl bg-amber-500/15 border border-amber-500/30 py-2 text-[11px] font-bold text-amber-400 hover:bg-amber-500/25 transition disabled:opacity-50 cursor-pointer"
-                    >
-                      <Gift className="h-3.5 w-3.5" />
-                      Teste {trialDays || 3}d
-                    </button>
+                  {u.has_auth === false ? (
+                    <div className="space-y-2 pt-1">
+                      <p className="text-[11px] font-bold text-amber-400">
+                        Loja pré-cadastrada sem login/senha no Auth.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setModalError(null);
+                          setNewName(u.name || "");
+                          setNewSlug(u.slug || "");
+                          setSlugTouched(true);
+                          setNewEmail(u.email || "");
+                          setNewPassword("");
+                          setNewLogoUrl("");
+                          setNewMonthlyPrice(String(u.monthly_price || ACCESS_PRICE_BRL));
+                          setNewTrialDays(trialDays || "3");
+                          setNewPhone("");
+                          setCreateOpen(true);
+                        }}
+                        className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-[#FF7A00] hover:bg-[#E85D04] py-2.5 text-xs font-black text-white transition cursor-pointer"
+                      >
+                        <Plus className="h-4 w-4" />
+                        <span>Criar Login / Senha e Liberar Teste</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={Boolean(busyKey)}
+                        onClick={() =>
+                          void runAction("grant_trial", u.email, Number(trialDays) || 3)
+                        }
+                        className="flex items-center justify-center gap-1 rounded-xl bg-amber-500/15 border border-amber-500/30 py-2 text-[11px] font-bold text-amber-400 hover:bg-amber-500/25 transition disabled:opacity-50 cursor-pointer"
+                      >
+                        <Gift className="h-3.5 w-3.5" />
+                        Teste {trialDays || 3}d
+                      </button>
 
-                    <button
-                      type="button"
-                      disabled={Boolean(busyKey)}
-                      onClick={() => void runAction("activate", u.email)}
-                      className="flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 py-2 text-[11px] font-bold text-emerald-400 hover:bg-emerald-500/25 transition disabled:opacity-50 cursor-pointer"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Liberar
-                    </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(busyKey)}
+                        onClick={() => void runAction("activate", u.email)}
+                        className="flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 py-2 text-[11px] font-bold text-emerald-400 hover:bg-emerald-500/25 transition disabled:opacity-50 cursor-pointer"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Liberar
+                      </button>
 
-                    <button
-                      type="button"
-                      disabled={Boolean(busyKey)}
-                      onClick={() => void runAction("revoke", u.email)}
-                      className="flex items-center justify-center gap-1 rounded-xl bg-rose-500/15 border border-rose-500/30 py-2 text-[11px] font-bold text-rose-400 hover:bg-rose-500/25 transition disabled:opacity-50 cursor-pointer"
-                    >
-                      <Ban className="h-3.5 w-3.5" />
-                      Bloquear
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        disabled={Boolean(busyKey)}
+                        onClick={() => void runAction("revoke", u.email)}
+                        className="flex items-center justify-center gap-1 rounded-xl bg-rose-500/15 border border-rose-500/30 py-2 text-[11px] font-bold text-rose-400 hover:bg-rose-500/25 transition disabled:opacity-50 cursor-pointer"
+                      >
+                        <Ban className="h-3.5 w-3.5" />
+                        Bloquear
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -734,6 +770,11 @@ export default function MasterPanel() {
             </div>
 
             <form onSubmit={handleCreateTenant} className="space-y-3.5">
+              {modalError && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-300">
+                  {modalError}
+                </div>
+              )}
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1">
                   Nome do Restaurante *
