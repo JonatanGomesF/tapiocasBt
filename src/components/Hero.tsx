@@ -1,11 +1,25 @@
 import { UtensilsCrossed, Leaf, Motorbike, MessageCircle } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
+import { useTenant } from "../context/TenantContext";
 import { RESTAURANT_CONFIG, buildWhatsAppUrl } from "../config/restaurant";
+import { isDefaultPrimaryTenant } from "../lib/tenantScope";
 import { smoothScrollTo } from "../lib/smoothScroll";
 
 export default function Hero() {
   const { settings } = useTheme();
+  const { tenant } = useTenant();
   const whatsappHref = buildWhatsAppUrl(settings.whatsappNumber || settings.heroWhatsappLink);
+  const rawHeroMedia =
+    settings.heroBgImage ||
+    settings.logoUrl ||
+    tenant?.logo_url ||
+    (isDefaultPrimaryTenant() ? RESTAURANT_CONFIG.logoUrl : "");
+  const hasCustomHeroMedia = Boolean(rawHeroMedia && rawHeroMedia !== "/logo.svg");
+  const displayName = (settings.heroTitle || tenant?.name || "Cardápio Digital").trim();
+  const nameWords = displayName.split(/\s+/);
+  const firstWords = nameWords.length > 1 ? nameWords.slice(0, -1).join(" ") : displayName;
+  const lastWord = nameWords.length > 1 ? nameWords[nameWords.length - 1] : "";
+  const isPrimary = isDefaultPrimaryTenant();
 
   const scrollToMenu = () => {
     smoothScrollTo("cardapio", { duration: 1200, offset: -70 });
@@ -24,11 +38,29 @@ export default function Hero() {
       {/* ── BANNER TELA INTEIRA (ESQUERDA À DIREITA - FUNDO BRANCO) ── */}
       <div className="relative w-full bg-white flex items-center justify-center overflow-hidden py-4 sm:py-6">
         <div className="w-full max-w-2xl mx-auto px-4 relative flex items-center justify-center bg-white">
-          <img
-            src={settings.heroBgImage || settings.logoUrl || RESTAURANT_CONFIG.logoUrl}
-            alt={settings.heroTitle}
-            className="w-auto h-auto max-h-[300px] sm:max-h-[380px] md:max-h-[430px] object-contain object-center transition-all duration-300"
-          />
+          {hasCustomHeroMedia ? (
+            <img
+              src={rawHeroMedia}
+              alt={displayName}
+              className="w-auto h-auto max-h-[300px] sm:max-h-[380px] md:max-h-[430px] object-contain object-center transition-all duration-300"
+            />
+          ) : (
+            <div className="w-full py-8 sm:py-12 px-4 flex flex-col items-center text-center">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-orange-50 border-4 border-[#FF7A00] flex items-center justify-center shadow-lg shadow-orange-200/50 mb-5">
+                <UtensilsCrossed size={48} className="text-[#0C2340]" strokeWidth={2.2} />
+              </div>
+              <h1
+                className="text-2xl sm:text-4xl font-black uppercase tracking-tight leading-tight text-[#0C2340]"
+                style={{ fontFamily: "var(--font-family)" }}
+              >
+                {firstWords}
+                {lastWord && <span className="text-[#FF7A00]"> {lastWord}</span>}
+              </h1>
+              <span className="mt-3 inline-block rounded-full bg-[#0C2340] px-5 py-1.5 text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.2em] text-white">
+                Cardápio Digital &amp; Delivery
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -73,8 +105,8 @@ export default function Hero() {
         <div className="w-full max-w-3xl border-t border-orange-100 pt-6">
           <div className="grid grid-cols-3 gap-2 sm:gap-4">
             {([
-              { Icon: UtensilsCrossed, label: "Feito na hora", sub: "Massa Leve & Sequinha" },
-              { Icon: Leaf, label: "100% Fresco", sub: "Recheios Selecionados" },
+              { Icon: UtensilsCrossed, label: "Feito na hora", sub: isPrimary ? "Massa Leve & Sequinha" : "Preparo Artesanal" },
+              { Icon: Leaf, label: "100% Fresco", sub: isPrimary ? "Recheios Selecionados" : "Ingredientes Selecionados" },
               { Icon: Motorbike, label: "Entrega Rápida", sub: "Quentinho até Você" },
             ] as const).map(({ Icon, label, sub }, i) => (
               <div

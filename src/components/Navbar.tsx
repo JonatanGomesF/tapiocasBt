@@ -88,11 +88,17 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
           onClick={handleLogoClick}
           className="flex items-center gap-2.5 sm:gap-3 transition-all duration-300 hover:opacity-90 active:scale-95 group cursor-pointer"
         >
-          <img
-            src={resolvedLogo}
-            alt={resolvedTitle}
-            className="w-11 h-11 sm:w-12 sm:h-12 object-contain rounded-xl shadow-sm border border-orange-500/30 bg-white p-0.5 flex-shrink-0"
-          />
+          {resolvedLogo && resolvedLogo !== "/logo.svg" ? (
+            <img
+              src={resolvedLogo}
+              alt={resolvedTitle}
+              className="w-11 h-11 sm:w-12 sm:h-12 object-contain rounded-xl shadow-sm border border-orange-500/30 bg-white p-0.5 flex-shrink-0"
+            />
+          ) : (
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl shadow-sm border border-orange-500/30 bg-orange-50 flex items-center justify-center flex-shrink-0 text-[#0C2340]">
+              <UtensilsCrossed size={20} strokeWidth={2.3} />
+            </div>
+          )}
 
           {/* Nome e Slogan Pill */}
           <span className="flex flex-col items-start gap-1 leading-none">
