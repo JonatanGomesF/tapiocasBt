@@ -3,10 +3,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { supabase, isSupabaseConfigured } from "../services/supabase";
 import { fetchStaffProfileByEmail } from "../services/staffAuth";
 import { isAdminEmail } from "../services/subscriptionService";
-import { useTheme } from "../context/ThemeContext";
 import { useTenant } from "../context/TenantContext";
 import { parseStaffRoute } from "../lib/staffRoutes";
-import { RESTAURANT_CONFIG } from "../config/restaurant";
 import { Mail, Lock, LogIn, Eye, EyeOff } from "lucide-react";
 
 // Detecta falhas de rede/conexão (backend fora do ar, projeto Supabase
@@ -42,12 +40,8 @@ export default function AdminLogin() {
   const location = useLocation();
   const staffRoute = parseStaffRoute(location.pathname);
   const { tenant } = useTenant();
-  const { settings } = useTheme();
-  const brandName = tenant?.name || settings.heroTitle || RESTAURANT_CONFIG.name;
-  const logoUrl = tenant?.logo_url || settings.logoUrl || RESTAURANT_CONFIG.logoUrl;
-  const words = brandName.trim().split(/\s+/);
-  const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : brandName;
-  const lastPart = words.length > 1 ? words[words.length - 1] : "";
+  const storeName = staffRoute.slug && tenant?.name ? tenant.name : "";
+  const nuvoraLogoUrl = "/nuvora-food-logo.jpg";
 
   const login = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,15 +123,21 @@ export default function AdminLogin() {
         >
           {/* Header */}
           <div className="flex flex-col items-center gap-3 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-white p-1 flex items-center justify-center shadow-lg shadow-orange-950/40 border border-orange-500/30">
-              <img src={logoUrl} alt={brandName} className="w-full h-full object-contain rounded-xl" />
+            <div className="w-20 h-20 rounded-2xl bg-[#050814] p-0.5 flex items-center justify-center shadow-lg shadow-sky-950/50 border border-sky-400/40 overflow-hidden">
+              <img src={nuvoraLogoUrl} alt="NUVORA Food" className="w-full h-full object-cover rounded-[14px]" />
             </div>
             <div>
               <h1 className="text-white font-black text-xl tracking-tight">
-                {firstPart}
-                {lastPart && <span className="text-[#FF7A00] ml-1">{lastPart}</span>}
+                NUVORA <span className="text-sky-400">Food</span>
               </h1>
-              <p className="text-[#FFB703] text-[10px] font-black tracking-[0.2em] mt-0.5 uppercase">Painel Administrativo</p>
+              <p className="text-[#FFB703] text-[10px] font-black tracking-[0.2em] mt-0.5 uppercase">
+                Painel Administrativo
+              </p>
+              {storeName && (
+                <p className="text-white/55 text-[11px] font-semibold mt-1 truncate max-w-[240px]">
+                  {storeName}
+                </p>
+              )}
             </div>
           </div>
 
@@ -162,7 +162,7 @@ export default function AdminLogin() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  placeholder={RESTAURANT_CONFIG.adminEmailPlaceholder}
+                  placeholder="seuemail@restaurante.com"
                   className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary/60 focus:ring-1 focus:ring-primary/20 rounded-xl pl-9 pr-4 py-3 text-white text-sm outline-none transition-all duration-200 placeholder:text-white/20"
                 />
               </div>
@@ -213,7 +213,7 @@ export default function AdminLogin() {
 
         {/* Footer */}
         <p className="text-center text-white/30 text-[10px] font-semibold mt-4">
-          © {new Date().getFullYear()} {brandName} — Acesso restrito
+          © {new Date().getFullYear()} NUVORA Food — Acesso restrito
         </p>
       </div>
     </div>

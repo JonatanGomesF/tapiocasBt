@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Save,
   Search,
-  Shield,
   Store,
   Upload,
   X,
@@ -341,12 +340,12 @@ export default function MasterPanel() {
         <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl bg-[#141416] border border-white/[0.08] p-5 shadow-2xl">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-                <Shield className="h-5 w-5" />
+              <div className="h-10 w-10 rounded-xl bg-[#050814] border border-sky-400/40 flex items-center justify-center overflow-hidden shrink-0">
+                <img src="/nuvora-food-logo.jpg" alt="NUVORA Food" className="h-full w-full object-cover" />
               </div>
               <div>
                 <h1 className="text-xl font-black tracking-tight text-white">
-                  NUVORA <span className="text-[#FF7A00]">Food</span> • Painel Master
+                  NUVORA <span className="text-sky-400">Food</span> • Painel Master
                 </h1>
                 <p className="text-xs text-white/45 truncate">
                   Gestão Multi-tenant e assinaturas Pix • {masterEmail}

@@ -10,7 +10,6 @@ import {
   QrCode,
   RefreshCw,
   ShieldCheck,
-  UtensilsCrossed,
 } from "lucide-react";
 import {
   ACCESS_PRICE_BRL,
@@ -150,12 +149,12 @@ export const PaywallPixScreen: React.FC<PaywallPixScreenProps> = ({
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF7A00] to-emerald-500 text-white shadow-lg shadow-orange-950/30">
-              <UtensilsCrossed className="h-5 w-5" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#050814] border border-sky-400/40 overflow-hidden shadow-lg shadow-sky-950/30">
+              <img src="/nuvora-food-logo.jpg" alt="NUVORA Food" className="h-full w-full object-cover" />
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-black tracking-tight text-white">
-                NUVORA <span className="text-[#FF7A00]">Food</span>
+                NUVORA <span className="text-sky-400">Food</span>
               </p>
               <p className="truncate text-[11px] text-white/50">
                 {restaurantName ? `${restaurantName} • ` : ""}

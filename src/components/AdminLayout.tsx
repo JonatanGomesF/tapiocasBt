@@ -39,35 +39,32 @@ function SidebarNavContent({
   onNavigate,
   onLogout,
   brandName,
-  logoUrl,
   publicPath,
   adminBase,
 }: {
   onNavigate: () => void;
   onLogout: () => void;
   brandName: string;
-  logoUrl: string;
   publicPath: string;
   adminBase: string;
 }) {
-  const words = brandName.trim().split(/\s+/);
-  const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : brandName;
-  const lastPart = words.length > 1 ? words[words.length - 1] : "";
-
   return (
     <>
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-6 py-5 border-b border-white/[0.06]">
-        <div className="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center flex-shrink-0 shadow-md shadow-orange-950/30 border border-orange-500/30">
-          <img src={logoUrl} alt={brandName} className="w-full h-full object-contain rounded-lg" />
+      {/* Logo NUVORA Food (exclusivo do Painel Admin) */}
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-white/[0.06]">
+        <div className="w-11 h-11 rounded-xl bg-[#050814] p-0.5 flex items-center justify-center flex-shrink-0 shadow-md shadow-sky-950/40 border border-sky-400/40 overflow-hidden">
+          <img src="/nuvora-food-logo.jpg" alt="NUVORA Food" className="w-full h-full object-cover rounded-[10px]" />
         </div>
         <div className="min-w-0">
-          <span className="text-white font-black text-sm tracking-tight">{firstPart}</span>
-          {lastPart && (
-            <span className="text-[#FF7A00] font-black text-sm tracking-tight ml-1">{lastPart}</span>
-          )}
-          <div className="text-[#FFB703] text-[9px] font-black tracking-[0.2em] uppercase leading-none mt-0.5">
+          <div className="leading-none">
+            <span className="text-white font-black text-sm tracking-tight">NUVORA</span>
+            <span className="text-sky-400 font-black text-sm tracking-tight ml-1">Food</span>
+          </div>
+          <div className="text-[#FFB703] text-[9px] font-black tracking-[0.18em] uppercase leading-none mt-1">
             Painel Admin
+          </div>
+          <div className="text-white/50 text-[10px] font-semibold truncate mt-1" title={brandName}>
+            {brandName}
           </div>
         </div>
       </div>
@@ -132,11 +129,7 @@ export default function AdminLayout({ children }: Props) {
   const { settings } = useTheme();
   const { tenant, tenantSlug } = useTenant();
   const brandName = tenant?.name || settings.heroTitle || RESTAURANT_CONFIG.name;
-  const logoUrl = tenant?.logo_url || settings.logoUrl || RESTAURANT_CONFIG.logoUrl;
   const publicPath = tenantSlug ? `/${tenantSlug}` : "/";
-  const words = brandName.trim().split(/\s+/);
-  const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : brandName;
-  const lastPart = words.length > 1 ? words[words.length - 1] : "";
 
   const logout = async () => {
     await supabase.auth.signOut();
@@ -152,7 +145,6 @@ export default function AdminLayout({ children }: Props) {
           onNavigate={() => setSidebarOpen(false)}
           onLogout={logout}
           brandName={brandName}
-          logoUrl={logoUrl}
           publicPath={publicPath}
           adminBase={staffRoute.adminBase}
         />
@@ -182,7 +174,6 @@ export default function AdminLayout({ children }: Props) {
           onNavigate={() => setSidebarOpen(false)}
           onLogout={logout}
           brandName={brandName}
-          logoUrl={logoUrl}
           publicPath={publicPath}
           adminBase={staffRoute.adminBase}
         />
@@ -199,10 +190,11 @@ export default function AdminLayout({ children }: Props) {
           >
             <Menu size={20} />
           </button>
-          <div className="flex items-center gap-2">
-            <img src={logoUrl} alt={brandName} className="w-7 h-7 object-contain rounded-md bg-white p-0.5" />
-            <span className="text-white font-black text-sm">{firstPart}</span>
-            {lastPart && <span className="text-[#FF7A00] font-black text-sm">{lastPart}</span>}
+          <div className="flex items-center gap-2 min-w-0">
+            <img src="/nuvora-food-logo.jpg" alt="NUVORA Food" className="w-7 h-7 object-cover rounded-md bg-[#050814] border border-sky-400/40 shrink-0" />
+            <span className="text-white font-black text-sm">NUVORA</span>
+            <span className="text-sky-400 font-black text-sm">Food</span>
+            <span className="text-white/40 text-xs truncate max-w-[120px]">• {brandName}</span>
           </div>
           <div className="w-5" />
         </header>
