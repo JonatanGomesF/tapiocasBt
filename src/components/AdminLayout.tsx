@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabase";
 import { useTheme } from "../context/ThemeContext";
 import { useTenant } from "../context/TenantContext";
 import { parseStaffRoute } from "../lib/staffRoutes";
+import { emitTenantLiveAction, stopAdminPresence, syncAdminPresence } from "../lib/liveActivity";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -130,7 +131,48 @@ export default function AdminLayout({ children }: Props) {
   const brandName = tenant?.name || settings.heroTitle || "Minha Loja";
   const publicPath = tenantSlug ? `/${tenantSlug}` : "/";
 
+  useEffect(() => {
+    const cleanPath = location.pathname.toLowerCase();
+    const pageLabel =
+      cleanPath.endsWith("/pedidos")
+        ? "Pedidos"
+        : cleanPath.endsWith("/cardapio")
+        ? "Cardápio"
+        : cleanPath.endsWith("/clientes")
+        ? "Clientes"
+        : cleanPath.endsWith("/promocoes")
+        ? "Promoções"
+        : cleanPath.endsWith("/estoque")
+        ? "Estoque"
+        : cleanPath.endsWith("/localidade")
+        ? "Localidade"
+        : cleanPath.endsWith("/horarios")
+        ? "Horários de Funcionamento"
+        : cleanPath.endsWith("/impressora")
+        ? "Impressora"
+        : cleanPath.endsWith("/aparencia")
+        ? "Aparência"
+        : "Dashboard";
+
+    const tid = tenant?.id;
+    if (!tid) return;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const email = session?.user?.email || "";
+      if (!email) return;
+      void syncAdminPresence(tid, email, pageLabel, location.pathname);
+      emitTenantLiveAction({
+        kind: "navigation",
+        title: `Abriu a tela: ${pageLabel}`,
+        detail: `Navegando no Painel Admin (${location.pathname})`,
+        tenantId: tid,
+        actor: email,
+      });
+    });
+  }, [tenant?.id, location.pathname]);
+
   const logout = async () => {
+    stopAdminPresence();
     await supabase.auth.signOut();
     navigate(staffRoute.loginPath);
   };

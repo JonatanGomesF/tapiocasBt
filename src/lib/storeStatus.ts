@@ -6,6 +6,7 @@ import {
   getTenantStorageKey,
   isDefaultPrimaryTenant,
 } from "./tenantScope";
+import { emitTenantLiveAction } from "./liveActivity";
 
 export type DayKey = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -348,6 +349,17 @@ export async function saveStoreStatusConfig(
         type: "broadcast",
         event: "store_status_changed",
         payload: { slug: getActiveTenantSlug(), config: normalized },
+      });
+      emitTenantLiveAction({
+        kind: "store_status",
+        title:
+          normalized.mode === "auto"
+            ? "Atualizou horários automáticos da loja"
+            : normalized.manualOpen
+            ? "Abriu a loja manualmente"
+            : "Fechou a loja manualmente",
+        detail: normalized.mode === "auto" ? "Modo automático por horário" : "Alteração imediata no painel",
+        tenantId,
       });
     } catch {
       // ignore

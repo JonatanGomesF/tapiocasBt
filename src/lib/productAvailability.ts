@@ -6,6 +6,7 @@ import {
   getTenantStorageKey,
   isDefaultPrimaryTenant,
 } from "./tenantScope";
+import { emitTenantLiveAction } from "./liveActivity";
 
 export const PRODUCT_AVAILABILITY_KEY = "tapiocas_bt_product_availability";
 export const CATEGORY_AVAILABILITY_KEY = "tapiocas_bt_category_availability";
@@ -341,6 +342,11 @@ export async function setProductsAvailabilityBatch(
     ensureAvailabilityChannel();
     if (res.success) {
       sendAvailabilityBroadcastSignal(snapshot);
+      emitTenantLiveAction({
+        kind: "stock",
+        title: "Alterou disponibilidade de itens no Estoque",
+        detail: `${entries.length} item(ns) atualizado(s)`,
+      });
     }
   } catch {
     // ignore
@@ -391,6 +397,11 @@ export async function setCategoryAvailability(
     ensureAvailabilityChannel();
     if (res.success) {
       sendAvailabilityBroadcastSignal(snapshot);
+      emitTenantLiveAction({
+        kind: "stock",
+        title: available ? "Reativou categoria no Estoque" : "Pausou categoria no Estoque",
+        detail: `${categoryId} (${productRows.length} item(ns))`,
+      });
     }
   } catch {
     // ignore

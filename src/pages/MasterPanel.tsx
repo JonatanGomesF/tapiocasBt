@@ -20,6 +20,8 @@ import {
 import { supabase } from "../services/supabase";
 import { ACCESS_PRICE_BRL } from "../services/subscriptionService";
 import { formatCurrency, formatDateBR } from "../utils/finance";
+import { subscribeMasterPresence, type TenantPresenceInfo } from "../lib/liveActivity";
+import LiveTenantModal from "../components/LiveTenantModal";
 
 export interface MasterTenantRecord {
   user_id: string;
@@ -111,6 +113,17 @@ export default function MasterPanel() {
   const [newPhone, setNewPhone] = useState("");
   const [creatingTenant, setCreatingTenant] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
+
+  // Monitor "Ao Vivo" por restaurante + presença em tempo real no /admin
+  const [liveTenant, setLiveTenant] = useState<MasterTenantRecord | null>(null);
+  const [presenceMap, setPresenceMap] = useState<Record<string, TenantPresenceInfo>>({});
+
+  useEffect(() => {
+    const unsub = subscribeMasterPresence((map) => {
+      setPresenceMap(map);
+    });
+    return () => unsub();
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -608,19 +621,19 @@ export default function MasterPanel() {
                       </p>
                     )}
 
-                    {/* Link direto + Botão Ao Vivo */}
-                    <div className="flex items-center justify-between gap-2 rounded-2xl bg-black/35 border border-white/[0.06] px-3 py-2">
+                    {/* Link direto + Admin + Ao Vivo (Monitor) + Ver Vitrine */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-black/35 border border-white/[0.06] px-3 py-2">
                       <a
                         href={publicHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-mono text-sky-400 hover:underline truncate flex items-center gap-1.5 min-w-0"
+                        className="text-xs font-mono text-sky-400 hover:underline truncate flex items-center gap-1.5 min-w-0 max-w-full"
                       >
                         <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{publicHref}</span>
                       </a>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         <a
                           href={`${publicHref === "/" ? "" : publicHref}/admin`}
                           target="_blank"
@@ -629,17 +642,43 @@ export default function MasterPanel() {
                         >
                           <span>Admin</span>
                         </a>
+                        <button
+                          type="button"
+                          onClick={() => setLiveTenant(u)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-black transition cursor-pointer ${
+                            u.tenant_id && presenceMap[u.tenant_id]
+                              ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-300 shadow-sm shadow-emerald-950/50"
+                              : "bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
+                          }`}
+                        >
+                          <Radio className="h-3 w-3 animate-pulse" />
+                          <span>
+                            Ao Vivo{u.tenant_id && presenceMap[u.tenant_id] ? " • Online" : ""}
+                          </span>
+                        </button>
                         <a
                           href={publicHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-black text-emerald-400 hover:bg-emerald-500/25 transition"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 text-[11px] font-black text-sky-400 hover:bg-sky-500/25 transition"
                         >
-                          <Radio className="h-3 w-3 animate-pulse" />
-                          <span>Ao Vivo</span>
+                          <ExternalLink className="h-3 w-3" />
+                          <span>Ver Vitrine</span>
                         </a>
                       </div>
                     </div>
+
+                    {u.tenant_id && presenceMap[u.tenant_id] && (
+                      <p className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                        <span>
+                          Online no painel: {presenceMap[u.tenant_id].pageLabel}
+                          {presenceMap[u.tenant_id].lastAction
+                            ? ` • ${presenceMap[u.tenant_id].lastAction}`
+                            : ""}
+                        </span>
+                      </p>
+                    )}
 
                     {/* Input editável de Valor Mensal do Pix (R$) */}
                     <div className="flex items-center gap-2 rounded-2xl bg-white/[0.03] border border-white/[0.06] p-2.5">
@@ -742,6 +781,14 @@ export default function MasterPanel() {
           </div>
         )}
       </div>
+
+      {/* Modal Monitor Ao Vivo do Restaurante */}
+      <LiveTenantModal
+        tenant={liveTenant}
+        presence={liveTenant?.tenant_id ? presenceMap[liveTenant.tenant_id] : undefined}
+        accessToken={accessToken}
+        onClose={() => setLiveTenant(null)}
+      />
 
       {/* Modal: Gerar Novo Restaurante */}
       {createOpen && (

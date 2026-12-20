@@ -6,6 +6,7 @@ import {
   getTenantStorageKey,
   isDefaultPrimaryTenant,
 } from "../lib/tenantScope";
+import { emitTenantLiveAction } from "../lib/liveActivity";
 
 export const DELIVERY_SETTINGS_STORAGE_KEY = "tapiocas_bt_delivery_settings";
 const DELIVERY_THEME_ROW_ID = 5;
@@ -172,6 +173,12 @@ export async function saveDeliverySettings(settings: DeliverySettings): Promise<
         })
         .eq("id", tenantId);
       if (error) return false;
+      emitTenantLiveAction({
+        kind: "delivery",
+        title: "Atualizou Localidade e Taxas de Entrega",
+        detail: `${settings.rules.length} faixas • CEP ${settings.storeCep || "-"}`,
+        tenantId,
+      });
     }
 
     if (isDefaultPrimaryTenant() && !tenantId) {

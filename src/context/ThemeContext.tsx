@@ -12,6 +12,7 @@ import {
   isDefaultPrimaryTenant,
   type ActiveTenantSnapshot,
 } from "../lib/tenantScope";
+import { emitTenantLiveAction } from "../lib/liveActivity";
 
 export interface ThemeSettings {
   primaryColor: string;
@@ -389,6 +390,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           console.error("Erro ao salvar tema do tenant no Supabase:", error);
           return false;
         }
+        emitTenantLiveAction({
+          kind: "theme",
+          title: "Atualizou Aparência / Identidade da loja",
+          detail: updated.heroTitle || "Tema salvo",
+          tenantId,
+        });
       }
 
       if (isDefaultPrimaryTenant()) {

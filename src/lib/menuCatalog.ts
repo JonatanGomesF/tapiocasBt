@@ -8,6 +8,7 @@ import {
   getTenantStorageKey,
   isDefaultPrimaryTenant,
 } from "./tenantScope";
+import { emitTenantLiveAction } from "./liveActivity";
 
 export type { ProductExtra };
 
@@ -405,6 +406,12 @@ export async function saveMenuCatalog(catalog: MenuCatalog): Promise<{
     ensureRealtimeSubscription();
     if (savedToRemote) {
       sendCatalogBroadcastSignal();
+      emitTenantLiveAction({
+        kind: "menu",
+        title: "Cardápio atualizado no Painel Admin",
+        detail: `${normalized.categories.length} categorias • ${normalized.products.length} itens`,
+        tenantId,
+      });
     }
   } catch (e) {
     console.warn("Aviso ao enviar broadcast realtime:", e);

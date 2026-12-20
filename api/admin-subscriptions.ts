@@ -34,7 +34,13 @@ type TenantRow = {
 };
 
 type ActionPayload = {
-  action?: "grant_trial" | "activate" | "revoke" | "update_price" | "create_tenant";
+  action?:
+    | "grant_trial"
+    | "activate"
+    | "revoke"
+    | "update_price"
+    | "create_tenant"
+    | "live_activity";
   email?: string;
   days?: number;
   monthlyPrice?: number;
@@ -158,6 +164,259 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (!action) {
         return res.status(400).json({ error: "Ação não informada." });
+      }
+
+      if (action === "live_activity") {
+        let tid = (body.tenantId || "").trim();
+        const emailLookup = (body.email || "").trim().toLowerCase();
+
+        const tenantQuery = tid
+          ? supabaseAdmin
+              .from("tenants")
+              .select(
+                "id, slug, name, owner_email, updated_at, menu_catalog, store_status, delivery_settings, product_availability"
+              )
+              .eq("id", tid)
+              .maybeSingle()
+          : supabaseAdmin
+              .from("tenants")
+              .select(
+                "id, slug, name, owner_email, updated_at, menu_catalog, store_status, delivery_settings, product_availability"
+              )
+              .ilike("owner_email", emailLookup)
+              .maybeSingle();
+
+        const { data: tenantData, error: tErr } = await tenantQuery;
+        if (tErr || !tenantData) {
+          return res.status(404).json({ error: tErr?.message || "Restaurante não encontrado." });
+        }
+        tid = String(tenantData.id);
+
+        const [ordersRes, oshRes, comandaHistRes, promoRes, custListRes, custCountRes] =
+          await Promise.all([
+            supabaseAdmin
+              .from("orders")
+              .select("id, customer_name, total, status, payment_method, created_at, updated_at")
+              .eq("tenant_id", tid)
+              .order("created_at", { ascending: false })
+              .limit(25),
+            supabaseAdmin
+              .from("order_status_history")
+              .select("id, order_id, old_status, new_status, changed_at")
+              .eq("tenant_id", tid)
+              .order("changed_at", { ascending: false })
+              .limit(20),
+            supabaseAdmin
+              .from("comanda_history")
+              .select("id, comanda_id, action, product_name, details, actor_email, created_at")
+              .eq("tenant_id", tid)
+              .order("created_at", { ascending: false })
+              .limit(20),
+            supabaseAdmin
+              .from("promotions")
+              .select("id, title, discount, active, created_at")
+              .eq("tenant_id", tid)
+              .order("created_at", { ascending: false })
+              .limit(15),
+            supabaseAdmin
+              .from("customers")
+              .select("id, name, phone, orders_count, total_spent, created_at")
+              .eq("tenant_id", tid)
+              .order("created_at", { ascending: false })
+              .limit(15),
+            supabaseAdmin
+              .from("customers")
+              .select("id", { count: "exact", head: true })
+              .eq("tenant_id", tid),
+          ]);
+
+        const catalog = (tenantData.menu_catalog || { categories: [], products: [] }) as {
+          categories?: Array<{ id?: string; name?: string }>;
+          products?: Array<{
+            id?: number;
+            name?: string;
+            price?: number;
+            categoryId?: string;
+            available?: boolean;
+          }>;
+        };
+        const categories = Array.isArray(catalog.categories) ? catalog.categories : [];
+        const products = Array.isArray(catalog.products) ? catalog.products : [];
+        const storeStatus = (tenantData.store_status || { mode: "manual", manualOpen: true }) as {
+          mode?: string;
+          manualOpen?: boolean;
+          updatedAt?: string;
+        };
+
+        const orders = (ordersRes.data || []) as Array<{
+          id: number;
+          customer_name: string;
+          total: number;
+          status: string;
+          payment_method: string;
+          created_at: string;
+          updated_at?: string;
+        }>;
+
+        const todayPrefix = new Date().toLocaleDateString("en-CA", {
+          timeZone: "America/Sao_Paulo",
+        });
+        const ordersTodayCount = orders.filter((o) => {
+          const d = new Date(o.created_at).toLocaleDateString("en-CA", {
+            timeZone: "America/Sao_Paulo",
+          });
+          return d === todayPrefix;
+        }).length;
+
+        const statusLabels: Record<string, string> = {
+          pending: "Pendente",
+          preparing: "Em Preparo",
+          delivery: "Saiu p/ Entrega",
+          delivered: "Entregue",
+          cancelled: "Cancelado",
+        };
+
+        const events: Array<{
+          id: string;
+          kind: string;
+          title: string;
+          detail: string;
+          timestamp: string;
+          actor?: string;
+          amount?: number | null;
+        }> = [];
+
+        orders.forEach((o) => {
+          events.push({
+            id: `order-${o.id}`,
+            kind: "order",
+            title: `Pedido #${o.id} • ${o.customer_name || "Cliente"}`,
+            detail: `${statusLabels[o.status] || o.status} • ${o.payment_method || "PIX"}`,
+            timestamp: o.created_at,
+            amount: Number(o.total || 0),
+          });
+        });
+
+        ((oshRes.data || []) as Array<{
+          id: number;
+          order_id: number;
+          old_status: string | null;
+          new_status: string;
+          changed_at: string;
+        }>).forEach((h) => {
+          events.push({
+            id: `osh-${h.id}`,
+            kind: "order_status",
+            title: `Pedido #${h.order_id}: ${statusLabels[h.old_status || ""] || h.old_status || "Início"} → ${statusLabels[h.new_status] || h.new_status}`,
+            detail: "Alteração de status no painel",
+            timestamp: h.changed_at,
+          });
+        });
+
+        ((comandaHistRes.data || []) as Array<{
+          id: number;
+          comanda_id: number;
+          action: string;
+          product_name: string | null;
+          details: string;
+          actor_email: string;
+          created_at: string;
+        }>).forEach((ch) => {
+          events.push({
+            id: `cmd-${ch.id}`,
+            kind: "comanda",
+            title: ch.details || `Comanda #${ch.comanda_id} (${ch.action})`,
+            detail: ch.actor_email ? `Por ${ch.actor_email}` : "Balcão / Garçom",
+            timestamp: ch.created_at,
+            actor: ch.actor_email,
+          });
+        });
+
+        ((promoRes.data || []) as Array<{
+          id: number;
+          title: string;
+          discount: number;
+          active: boolean;
+          created_at: string;
+        }>).forEach((p) => {
+          events.push({
+            id: `promo-${p.id}`,
+            kind: "promotion",
+            title: `Promoção: ${p.title}`,
+            detail: `${p.active ? "Ativa" : "Pausada"} • Desconto R$ ${Number(p.discount || 0).toFixed(2)}`,
+            timestamp: p.created_at,
+            amount: Number(p.discount || 0),
+          });
+        });
+
+        ((custListRes.data || []) as Array<{
+          id: number;
+          name: string;
+          phone: string;
+          created_at: string;
+        }>).forEach((c) => {
+          events.push({
+            id: `cust-${c.id}`,
+            kind: "customer",
+            title: `Cliente cadastrado: ${c.name}`,
+            detail: c.phone || "Sem telefone",
+            timestamp: c.created_at,
+          });
+        });
+
+        if (storeStatus.updatedAt) {
+          events.push({
+            id: `status-${storeStatus.updatedAt}`,
+            kind: "store_status",
+            title:
+              storeStatus.mode === "auto"
+                ? "Horários automáticos atualizados"
+                : storeStatus.manualOpen !== false
+                ? "Loja aberta manualmente no painel"
+                : "Loja fechada manualmente no painel",
+            detail: "Alterado em Configurações / Horários",
+            timestamp: storeStatus.updatedAt,
+          });
+        }
+
+        if (tenantData.updated_at) {
+          events.push({
+            id: `tenant-upd-${tenantData.updated_at}`,
+            kind: "menu",
+            title: "Última atualização de loja / cardápio",
+            detail: `${categories.length} categorias • ${products.length} itens cadastrados`,
+            timestamp: String(tenantData.updated_at),
+          });
+        }
+
+        events.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+
+        return res.status(200).json({
+          summary: {
+            isOpen: storeStatus.manualOpen !== false,
+            storeStatusMode: storeStatus.mode || "manual",
+            categoriesCount: categories.length,
+            productsCount: products.length,
+            ordersCount: orders.length,
+            ordersTodayCount,
+            customersCount: custCountRes.count ?? (custListRes.data || []).length,
+            tenantUpdatedAt: String(tenantData.updated_at || ""),
+          },
+          catalogSnapshot: {
+            categories: categories.map((c) => ({
+              id: String(c.id || ""),
+              name: String(c.name || ""),
+            })),
+            products: products.map((p) => ({
+              id: Number(p.id || 0),
+              name: String(p.name || ""),
+              price: Number(p.price || 0),
+              categoryId: String(p.categoryId || ""),
+              available: p.available !== false,
+            })),
+          },
+          events: events.slice(0, 60),
+        });
       }
 
       if (action === "create_tenant") {
