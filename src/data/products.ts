@@ -32,7 +32,7 @@ export type ProductExtra = {
   price: number;
   category?: string;
   available?: boolean;
-  sizes?: PizzaSizeKey[];
+  sizes?: string[];
 };
 
 export type PizzaPrices = {

@@ -14,14 +14,12 @@ import {
   type MenuProduct,
   type ProductExtra,
 } from "../lib/menuCatalog";
-import type { PizzaSizeKey } from "../data/products";
+import {
+  formatExtraSizeLabel,
+  getProductSizeChoices,
+  normalizeSizeKey,
+} from "../lib/productSizes";
 import { getDefaultExtrasForProduct } from "../data/extras";
-
-const PIZZA_SIZE_CHOICES: { key: PizzaSizeKey; label: string }[] = [
-  { key: "media", label: "Média" },
-  { key: "grande", label: "Grande" },
-  { key: "familia", label: "Família" },
-];
 import {
   fetchAvailabilitySnapshot,
   getCategoryAvailability,
@@ -182,7 +180,7 @@ export default function AdminCardapio() {
   const [extraName, setExtraName] = useState("");
   const [extraPrice, setExtraPrice] = useState("");
   const [extraCategory, setExtraCategory] = useState("Adicionais");
-  const [extraSizes, setExtraSizes] = useState<PizzaSizeKey[]>([]);
+  const [extraSizes, setExtraSizes] = useState<string[]>([]);
   const [extrasFilterCategory, setExtrasFilterCategory] = useState("all");
 
   const showToast = (type: "success" | "error" | "info", message: string) => {
@@ -552,10 +550,19 @@ export default function AdminCardapio() {
     }
   };
 
-  const toggleExtraSize = (size: PizzaSizeKey) => {
+  const modalSizeChoices = useMemo(
+    () => getProductSizeChoices(extrasModalProduct),
+    [extrasModalProduct]
+  );
+
+  const toggleExtraSize = (sizeKey: string) => {
+    const targetNorm = normalizeSizeKey(sizeKey);
     setExtraSizes((prev) => {
-      const next = prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size];
-      return next.length === PIZZA_SIZE_CHOICES.length ? [] : next;
+      const exists = prev.some((s) => normalizeSizeKey(s) === targetNorm);
+      const next = exists
+        ? prev.filter((s) => normalizeSizeKey(s) !== targetNorm)
+        : [...prev, sizeKey];
+      return modalSizeChoices.length > 0 && next.length >= modalSizeChoices.length ? [] : next;
     });
   };
 
@@ -584,6 +591,7 @@ export default function AdminCardapio() {
   };
 
   const openFormExtrasModal = () => {
+    const existingProduct = form.id !== null ? catalog.products.find((p) => p.id === form.id) : undefined;
     const dummyProduct: MenuProduct = {
       id: form.id ?? 0,
       name: form.name.trim() || "Item em Cadastro",
@@ -594,6 +602,9 @@ export default function AdminCardapio() {
       categoryId: form.categoryId,
       order: 0,
       extras: [...(form.extras || [])],
+      isPizza: existingProduct?.isPizza,
+      pizzaPrices: existingProduct?.pizzaPrices,
+      sizeOptions: existingProduct?.sizeOptions,
     };
     setExtrasModalProduct(dummyProduct);
     setModalExtras([...(form.extras || [])]);
@@ -1843,40 +1854,43 @@ export default function AdminCardapio() {
                   </div>
                 </div>
 
-                {/* Vínculo opcional por tamanho de pizza */}
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.15em]">
-                    Aplica-se aos tamanhos:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setExtraSizes([])}
-                    className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${
-                      extraSizes.length === 0
-                        ? "bg-primary/20 text-primary border-primary/50"
-                        : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
-                    }`}
-                  >
-                    Todos
-                  </button>
-                  {PIZZA_SIZE_CHOICES.map((sz) => {
-                    const selected = extraSizes.includes(sz.key);
-                    return (
-                      <button
-                        key={sz.key}
-                        type="button"
-                        onClick={() => toggleExtraSize(sz.key)}
-                        className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${
-                          selected
-                            ? "bg-primary/20 text-primary border-primary/50"
-                            : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
-                        }`}
-                      >
-                        {sz.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Vínculo opcional dinâmico pelos tamanhos reais do produto */}
+                {modalSizeChoices.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.15em]">
+                      Aplica-se aos tamanhos:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setExtraSizes([])}
+                      className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${
+                        extraSizes.length === 0
+                          ? "bg-primary/20 text-primary border-primary/50"
+                          : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
+                      }`}
+                    >
+                      Todos
+                    </button>
+                    {modalSizeChoices.map((sz) => {
+                      const szNorm = normalizeSizeKey(sz.key);
+                      const selected = extraSizes.some((s) => normalizeSizeKey(s) === szNorm);
+                      return (
+                        <button
+                          key={sz.key}
+                          type="button"
+                          onClick={() => toggleExtraSize(sz.key)}
+                          className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${
+                            selected
+                              ? "bg-primary/20 text-primary border-primary/50"
+                              : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
+                          }`}
+                        >
+                          {sz.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Sugestões rápidas de categoria + Botão de Ação */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
@@ -2045,7 +2059,7 @@ export default function AdminCardapio() {
                                   {extra.sizes && extra.sizes.length > 0 && (
                                     <span className="px-2 py-0.2 rounded-md bg-primary/15 text-primary border border-primary/30 text-[10px] font-bold">
                                       {extra.sizes
-                                        .map((s) => PIZZA_SIZE_CHOICES.find((c) => c.key === s)?.label || s)
+                                        .map((s) => formatExtraSizeLabel(s, modalSizeChoices))
                                         .join(" / ")}
                                     </span>
                                   )}

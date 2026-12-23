@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import type { Product, ProductExtra, PizzaSizeKey } from "../data/products";
 import type { Product as CartProduct } from "../context/CartContext";
 import { getDefaultExtrasForProduct } from "../data/extras";
+import { doesExtraMatchSize, isBomSaborTenantActive } from "../lib/productSizes";
 import { X, Plus, Minus, Check, ChevronRight, Search } from "lucide-react";
 
 const PIZZA_SIZE_OPTIONS: { key: PizzaSizeKey; label: string; slices: string }[] = [
@@ -54,9 +55,17 @@ export default function ProductModal({
       product?.categoryId !== "promocoes"
   );
 
-  const activePizzaSizeForExtras: PizzaSizeKey | null = useMemo(() => {
+  const hasCustomSizeOptionsModal = Boolean(
+    !isConfigurablePizzaModal && product?.sizeOptions && product.sizeOptions.length > 0
+  );
+
+  const activeSizeForExtras: string | null = useMemo(() => {
     if (!product) return null;
     if (isConfigurablePizzaModal) return selectedSize;
+    if (hasCustomSizeOptionsModal && isBomSaborTenantActive()) {
+      const opt = product.sizeOptions![selectedSizeOptionIndex] ?? product.sizeOptions![0];
+      return opt?.label || null;
+    }
     if (
       /promoc/i.test(product.categoryId || "") ||
       /\b(média|media|grande|família|familia)\b/i.test(product.size || "")
@@ -66,15 +75,13 @@ export default function ProductModal({
       if (/\bgrande\b/i.test(product.size || "")) return "grande";
     }
     return null;
-  }, [product, isConfigurablePizzaModal, selectedSize]);
+  }, [product, isConfigurablePizzaModal, hasCustomSizeOptionsModal, selectedSize, selectedSizeOptionIndex]);
 
   const productExtras: ProductExtra[] = useMemo(() => {
-    return rawProductExtras.filter((extra) => {
-      if (!extra.sizes || extra.sizes.length === 0) return true;
-      if (!activePizzaSizeForExtras) return true;
-      return extra.sizes.includes(activePizzaSizeForExtras);
-    });
-  }, [rawProductExtras, activePizzaSizeForExtras]);
+    return rawProductExtras.filter((extra) =>
+      doesExtraMatchSize(extra.sizes, activeSizeForExtras)
+    );
+  }, [rawProductExtras, activeSizeForExtras]);
 
   const extraCategories = useMemo(() => {
     return Array.from(new Set(productExtras.map((e) => e.category?.trim() || "Adicionais")));
@@ -133,11 +140,22 @@ export default function ProductModal({
     setSelectedExtras((prev) =>
       prev.filter((selectedId) => {
         const extra = rawProductExtras.find((e) => String(e.id) === String(selectedId));
-        if (!extra) return false;
-        if (!extra.sizes || extra.sizes.length === 0) return true;
-        return extra.sizes.includes(newSize);
+        return extra ? doesExtraMatchSize(extra.sizes, newSize) : false;
       })
     );
+  }
+
+  function handleSelectCustomSizeOption(idx: number) {
+    setSelectedSizeOptionIndex(idx);
+    const optLabel = product?.sizeOptions?.[idx]?.label || null;
+    if (isBomSaborTenantActive() && optLabel) {
+      setSelectedExtras((prev) =>
+        prev.filter((selectedId) => {
+          const extra = rawProductExtras.find((e) => String(e.id) === String(selectedId));
+          return extra ? doesExtraMatchSize(extra.sizes, optLabel) : false;
+        })
+      );
+    }
   }
 
   const isAvailable = storeOpen && product.available !== false;
@@ -307,7 +325,7 @@ export default function ProductModal({
                     <button
                       key={opt.label}
                       type="button"
-                      onClick={() => setSelectedSizeOptionIndex(idx)}
+                      onClick={() => handleSelectCustomSizeOption(idx)}
                       className={`rounded-xl p-2.5 text-left border transition-all cursor-pointer ${
                         active
                           ? "border-primary bg-orange-50/70 shadow-sm"
