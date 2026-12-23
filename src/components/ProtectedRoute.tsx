@@ -61,13 +61,19 @@ export default function ProtectedRoute({
     }, AUTH_CHECK_TIMEOUT);
 
     try {
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
+      const sessionRes = await supabase.auth.getSession();
+      let session = sessionRes.data.session;
+      const sessionError = sessionRes.error;
 
       if (sessionError) {
         console.error("Erro ao obter sessão:", sessionError);
+      }
+
+      if (session?.expires_at && session.expires_at * 1000 - Date.now() < 90_000) {
+        const { data: refreshed } = await supabase.auth.refreshSession();
+        if (refreshed.session) {
+          session = refreshed.session;
+        }
       }
 
       if (!session) {
@@ -128,7 +134,17 @@ export default function ProtectedRoute({
     const id = window.setTimeout(() => {
       void checkAuth();
     }, 0);
-    return () => window.clearTimeout(id);
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (nextSession?.access_token) {
+        setAccessToken(nextSession.access_token);
+      }
+    });
+    return () => {
+      window.clearTimeout(id);
+      subscription.unsubscribe();
+    };
   }, [checkAuth]);
 
   const handleSignOut = async () => {

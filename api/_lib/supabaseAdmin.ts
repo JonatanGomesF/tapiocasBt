@@ -20,9 +20,13 @@ export function isMasterAdminEmail(email?: string | null): boolean {
   return (email || "").trim().toLowerCase() === MASTER_ADMIN_EMAIL;
 }
 
-export function getSupabaseAdminClient(): SupabaseClient {
+function getSupabaseUrlFromEnv(): string {
   const rawUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").trim();
-  const url = rawUrl.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+  return rawUrl.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+}
+
+export function getSupabaseAdminClient(): SupabaseClient {
+  const url = getSupabaseUrlFromEnv();
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
   if (!url || !serviceKey) {
@@ -37,6 +41,34 @@ export function getSupabaseAdminClient(): SupabaseClient {
       autoRefreshToken: false,
     },
   });
+}
+
+function getSupabasePublicAuthClient(): SupabaseClient | null {
+  const url = getSupabaseUrlFromEnv();
+  const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "").trim();
+  if (!url || !anonKey) return null;
+  return createClient(url, anonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
+
+function decodeJwtPayloadUnsafe(token: string): { exp?: number; iss?: string } | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3 || !parts[1]) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = Buffer.from(base64, "base64").toString("utf8");
+    return JSON.parse(json) as { exp?: number; iss?: string };
+  } catch {
+    return null;
+  }
+}
+
+function createAuthError(message: string, code: string) {
+  return Object.assign(new Error(message), { statusCode: 401, code });
 }
 
 export function parseJsonBody<T = Record<string, unknown>>(req: ApiRequest): T {
@@ -57,20 +89,76 @@ export async function requireAuthenticatedUser(
   const authHeaderRaw = req.headers.authorization || req.headers.Authorization;
   const authHeader = Array.isArray(authHeaderRaw) ? authHeaderRaw[0] : authHeaderRaw;
 
-  if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
-    throw Object.assign(new Error("Token de autenticação ausente."), { statusCode: 401 });
+  if (!authHeader) {
+    throw createAuthError(
+      "Token de autenticação ausente no cabeçalho Authorization.",
+      "AUTH_HEADER_MISSING"
+    );
   }
 
-  const token = authHeader.slice(7).trim();
-  if (!token) {
-    throw Object.assign(new Error("Token inválido."), { statusCode: 401 });
+  if (!/^bearer\s+/i.test(authHeader)) {
+    throw createAuthError(
+      "Formato do cabeçalho Authorization inválido (esperado: Bearer <token>).",
+      "AUTH_HEADER_INVALID_FORMAT"
+    );
+  }
+
+  const token = authHeader.replace(/^bearer\s+/i, "").trim();
+  if (!token || token === "undefined" || token === "null") {
+    throw createAuthError("Token de autenticação vazio ou inválido.", "AUTH_TOKEN_EMPTY");
+  }
+
+  const payload = decodeJwtPayloadUnsafe(token);
+  const serverUrl = getSupabaseUrlFromEnv();
+  if (payload?.iss && serverUrl) {
+    try {
+      const issHost = new URL(payload.iss).host.toLowerCase();
+      const serverHost = new URL(serverUrl).host.toLowerCase();
+      if (issHost && serverHost && issHost !== serverHost) {
+        throw createAuthError(
+          "Sessão inválida: token pertence a outro projeto Supabase. Verifique SUPABASE_URL / VITE_SUPABASE_URL.",
+          "AUTH_PROJECT_MISMATCH"
+        );
+      }
+    } catch (e) {
+      if (e && typeof e === "object" && "statusCode" in e) throw e;
+    }
+  }
+
+  if (payload?.exp && payload.exp * 1000 <= Date.now()) {
+    throw createAuthError(
+      "Sessão expirada. Atualize a sessão ou faça login novamente.",
+      "AUTH_TOKEN_EXPIRED"
+    );
   }
 
   const supabaseAdmin = getSupabaseAdminClient();
-  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  let { data, error } = await supabaseAdmin.auth.getUser(token);
 
   if (error || !data?.user) {
-    throw Object.assign(new Error("Sessão inválida ou expirada."), { statusCode: 401 });
+    // Fallback com anon key caso SUPABASE_SERVICE_ROLE_KEY esteja desatualizada no ambiente
+    const publicAuthClient = getSupabasePublicAuthClient();
+    if (publicAuthClient) {
+      const fallbackRes = await publicAuthClient.auth.getUser(token);
+      if (!fallbackRes.error && fallbackRes.data?.user) {
+        data = fallbackRes.data;
+        error = null;
+      }
+    }
+  }
+
+  if (error || !data?.user) {
+    const rawMsg = (error?.message || "").toLowerCase();
+    if (rawMsg.includes("expired")) {
+      throw createAuthError(
+        "Sessão expirada. Atualize a sessão ou faça login novamente.",
+        "AUTH_TOKEN_EXPIRED"
+      );
+    }
+    throw createAuthError(
+      `Sessão inválida ou expirada.${error?.message ? ` (${error.message})` : ""}`,
+      "AUTH_TOKEN_INVALID"
+    );
   }
 
   return { supabaseAdmin, user: data.user };

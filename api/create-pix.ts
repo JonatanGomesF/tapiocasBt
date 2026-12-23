@@ -124,8 +124,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       err && typeof err === "object" && "statusCode" in err
         ? Number((err as { statusCode: number }).statusCode)
         : 500;
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code: string }).code)
+        : undefined;
     return res.status(statusCode || 500).json({
       error: err instanceof Error ? err.message : "Erro interno ao gerar Pix.",
+      ...(code ? { code } : {}),
     });
   }
 }

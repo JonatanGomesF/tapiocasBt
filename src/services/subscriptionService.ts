@@ -208,21 +208,97 @@ export interface CreatePixResponse {
   error?: string;
 }
 
-export async function createMercadoPagoPix(
-  accessToken: string
-): Promise<CreatePixResponse> {
-  const res = await fetch("/api/create-pix", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-  const payload = (await res.json().catch(() => ({}))) as CreatePixResponse;
-  if (!res.ok) {
-    throw new Error(payload.error || `Erro ao gerar Pix (${res.status}).`);
+function isValidJwtString(token: string | null | undefined): token is string {
+  const clean = (token || "").trim();
+  return Boolean(clean && clean !== "undefined" && clean !== "null");
+}
+
+async function getFreshAccessToken(
+  fallbackToken?: string,
+  forceRefresh = false
+): Promise<string> {
+  if (!isSupabaseConfigured) {
+    if (isValidJwtString(fallbackToken)) return fallbackToken;
+    throw new Error("Supabase não configurado.");
   }
+
+  if (forceRefresh) {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (!error && isValidJwtString(data.session?.access_token)) {
+      return data.session.access_token;
+    }
+    throw new Error("Sua sessão expirou. Faça login novamente para gerar o Pix.");
+  }
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  const expiresAtMs = session?.expires_at ? session.expires_at * 1000 : 0;
+  const isNearExpiry = !expiresAtMs || expiresAtMs - Date.now() < 90_000;
+
+  if (isValidJwtString(session?.access_token) && !isNearExpiry) {
+    return session.access_token;
+  }
+
+  const { data: refreshed, error: refreshErr } = await supabase.auth.refreshSession();
+  if (!refreshErr && isValidJwtString(refreshed.session?.access_token)) {
+    return refreshed.session.access_token;
+  }
+
+  if (isValidJwtString(session?.access_token)) {
+    return session.access_token;
+  }
+
+  if (isValidJwtString(fallbackToken)) {
+    return fallbackToken;
+  }
+
+  throw new Error("Sessão inválida ou expirada. Faça login novamente.");
+}
+
+async function postAuthorizedPixEndpoint<T extends { error?: string }>(
+  endpoint: string,
+  fallbackToken?: string,
+  body?: Record<string, unknown>
+): Promise<T> {
+  const execute = async (token: string) => {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const payload = (await res.json().catch(() => ({}))) as T;
+    return { res, payload };
+  };
+
+  let token = await getFreshAccessToken(fallbackToken, false);
+  let { res, payload } = await execute(token);
+
+  // Se o servidor ainda retornar 401 (ex.: token recém-expirado), tenta refresh único
+  if (res.status === 401 && isSupabaseConfigured) {
+    try {
+      token = await getFreshAccessToken(fallbackToken, true);
+      ({ res, payload } = await execute(token));
+    } catch {
+      // Mantém resposta original de erro se refresh falhar
+    }
+  }
+
+  if (!res.ok) {
+    throw new Error(payload.error || `Erro na requisição (${res.status}).`);
+  }
+
   return payload;
+}
+
+export async function createMercadoPagoPix(
+  accessToken?: string
+): Promise<CreatePixResponse> {
+  return postAuthorizedPixEndpoint<CreatePixResponse>("/api/create-pix", accessToken);
 }
 
 export interface CheckPixResponse {
@@ -233,20 +309,10 @@ export interface CheckPixResponse {
 }
 
 export async function checkMercadoPagoPix(
-  accessToken: string,
+  accessToken?: string,
   paymentId?: string | null
 ): Promise<CheckPixResponse> {
-  const res = await fetch("/api/check-pix", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ paymentId: paymentId || undefined }),
+  return postAuthorizedPixEndpoint<CheckPixResponse>("/api/check-pix", accessToken, {
+    paymentId: paymentId || undefined,
   });
-  const payload = (await res.json().catch(() => ({}))) as CheckPixResponse;
-  if (!res.ok) {
-    throw new Error(payload.error || `Erro ao verificar pagamento (${res.status}).`);
-  }
-  return payload;
 }
