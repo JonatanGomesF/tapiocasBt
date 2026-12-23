@@ -14,6 +14,7 @@ import {
   type MenuProduct,
   type ProductExtra,
 } from "../lib/menuCatalog";
+import { subscribeActiveTenant } from "../lib/tenantScope";
 import {
   formatExtraSizeLabel,
   getProductSizeChoices,
@@ -81,7 +82,7 @@ const emptyForm: ProductForm = {
 };
 
 function toForm(product: MenuProduct): ProductForm {
-  const extras = product.extras !== undefined
+  const extras = Array.isArray(product.extras)
     ? [...product.extras]
     : [...getDefaultExtrasForProduct(product.categoryId || product.name)];
 
@@ -217,10 +218,15 @@ export default function AdminCardapio() {
 
     initCatalog();
 
-    // Inscrição em tempo real no Supabase
+    // Inscrição em tempo real no Supabase e resolução tardia do tenant (F5)
     const unsubscribe = subscribeMenuCatalog((updatedCatalog) => {
       if (isMounted) {
         setCatalog(updatedCatalog);
+      }
+    });
+    const unsubscribeTenant = subscribeActiveTenant((activeTenant) => {
+      if (isMounted && activeTenant) {
+        void initCatalog();
       }
     });
     const unsubscribeAvailability = subscribeProductAvailability(() => {
@@ -233,6 +239,7 @@ export default function AdminCardapio() {
     return () => {
       isMounted = false;
       unsubscribe();
+      unsubscribeTenant();
       unsubscribeAvailability();
     };
   }, []);
@@ -447,7 +454,11 @@ export default function AdminCardapio() {
               size: form.size.trim(),
               image: form.image.trim(),
               categoryId: form.categoryId,
-              extras: form.extras ?? p.extras ?? [],
+              extras: Array.isArray(form.extras)
+                ? form.extras
+                : Array.isArray(p.extras)
+                ? p.extras
+                : [],
             }
           : p
       );
@@ -569,7 +580,7 @@ export default function AdminCardapio() {
   // ── GERENCIAMENTO DE ADICIONAIS POR ITEM (CRIAR, DELETAR, ATUALIZAR) ──
   const openExtrasModal = (product: MenuProduct) => {
     setExtrasModalProduct(product);
-    const existing = product.extras !== undefined
+    const existing = Array.isArray(product.extras)
       ? product.extras.map((e) => ({ ...e }))
       : getDefaultExtrasForProduct(product.name).map((e) => ({ ...e }));
     setModalExtras(existing);
@@ -592,6 +603,7 @@ export default function AdminCardapio() {
 
   const openFormExtrasModal = () => {
     const existingProduct = form.id !== null ? catalog.products.find((p) => p.id === form.id) : undefined;
+    const formExtrasList = Array.isArray(form.extras) ? form.extras : [];
     const dummyProduct: MenuProduct = {
       id: form.id ?? 0,
       name: form.name.trim() || "Item em Cadastro",
@@ -601,13 +613,13 @@ export default function AdminCardapio() {
       image: form.image,
       categoryId: form.categoryId,
       order: 0,
-      extras: [...(form.extras || [])],
+      extras: formExtrasList.map((e) => ({ ...e })),
       isPizza: existingProduct?.isPizza,
       pizzaPrices: existingProduct?.pizzaPrices,
       sizeOptions: existingProduct?.sizeOptions,
     };
     setExtrasModalProduct(dummyProduct);
-    setModalExtras([...(form.extras || [])]);
+    setModalExtras(formExtrasList.map((e) => ({ ...e })));
     setEditingExtraId(null);
     setExtraName("");
     setExtraPrice("");
@@ -686,16 +698,24 @@ export default function AdminCardapio() {
     setExtraSizes([]);
   };
 
-  const handleDeleteExtra = (extraId: string | number) => {
-    setModalExtras((prev) => prev.filter((e) => e.id !== extraId));
-    if (editingExtraId === extraId) {
+  const handleDeleteExtra = (extraId: string | number, index?: number) => {
+    setModalExtras((prev) =>
+      typeof index === "number"
+        ? prev.filter((_, idx) => idx !== index)
+        : prev.filter((e) => String(e.id) !== String(extraId))
+    );
+    if (editingExtraId !== null && String(editingExtraId) === String(extraId)) {
       handleCancelEditExtra();
     }
   };
 
   const handleToggleExtraAvailability = (extraId: string | number) => {
     setModalExtras((prev) =>
-      prev.map((e) => (e.id === extraId ? { ...e, available: e.available === false ? true : false } : e))
+      prev.map((e) =>
+        String(e.id) === String(extraId)
+          ? { ...e, available: e.available === false ? true : false }
+          : e
+      )
     );
   };
 
@@ -710,27 +730,31 @@ export default function AdminCardapio() {
     const defaults = getDefaultExtrasForProduct(extrasModalProduct.name);
     setModalExtras(defaults.map((e) => ({ ...e })));
     handleCancelEditExtra();
+    setExtrasFilterCategory("all");
     showToast("info", "Adicionais padrão restaurados nesta janela.");
   };
 
   const handleClearAllExtras = () => {
     setModalExtras([]);
     handleCancelEditExtra();
+    setExtrasFilterCategory("all");
     showToast("info", "Todos os adicionais foram removidos desta lista.");
   };
 
   const handleSaveModalExtrasToProduct = async () => {
     if (!extrasModalProduct) return;
 
-    // Se o modal veio do formulário de cadastro/edição na barra lateral:
-    if (extrasModalProduct.id === 0 || form.id === extrasModalProduct.id) {
-      setForm((prev) => ({ ...prev, extras: [...modalExtras] }));
+    const cleanExtras: ProductExtra[] = modalExtras.map((e) => ({ ...e }));
+
+    // Se o modal veio do formulário de cadastro/edição na barra lateral (ou item em edição):
+    if (extrasModalProduct.id === 0 || Number(form.id) === Number(extrasModalProduct.id)) {
+      setForm((prev) => ({ ...prev, extras: cleanExtras }));
     }
 
     if (extrasModalProduct.id !== 0) {
-      // Salva direto no produto do catálogo e sincroniza na nuvem
+      // Salva direto no produto do catálogo (inclusive [] quando vazio) e sincroniza na nuvem
       const nextProducts = catalog.products.map((p) =>
-        p.id === extrasModalProduct.id ? { ...p, extras: [...modalExtras] } : p
+        Number(p.id) === Number(extrasModalProduct.id) ? { ...p, extras: cleanExtras } : p
       );
       await persist(
         { ...catalog, products: nextProducts },
@@ -1161,9 +1185,9 @@ export default function AdminCardapio() {
 
                 {form.extras && form.extras.length > 0 ? (
                   <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                    {form.extras.map((extra) => (
+                    {form.extras.map((extra, eIdx) => (
                       <div
-                        key={extra.id}
+                        key={`${String(extra.id)}-${eIdx}`}
                         className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs"
                       >
                         <div className="flex items-center gap-2 truncate">
@@ -1178,7 +1202,7 @@ export default function AdminCardapio() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => setForm((prev) => ({ ...prev, extras: prev.extras.filter((e) => e.id !== extra.id) }))}
+                            onClick={() => setForm((prev) => ({ ...prev, extras: prev.extras.filter((_, idx) => idx !== eIdx) }))}
                             className="p-1 rounded text-white/30 hover:text-red-400 cursor-pointer"
                             title="Remover adicional"
                           >
@@ -1514,7 +1538,7 @@ export default function AdminCardapio() {
                                   >
                                     <PlusCircle size={12} className="text-primary group-hover/btn:scale-110 transition-transform" />
                                     <span>
-                                      {product.extras !== undefined
+                                      {Array.isArray(product.extras)
                                         ? `${product.extras.length} adicional(is)`
                                         : `${getDefaultExtrasForProduct(product.name).length} adicional(is)`}
                                     </span>
@@ -2020,7 +2044,7 @@ export default function AdminCardapio() {
 
                         return (
                           <div
-                            key={extra.id}
+                            key={`${String(extra.id)}-${index}`}
                             className={`rounded-xl border ${
                               isEditingThis
                                 ? "border-primary bg-primary/[0.08]"
@@ -2108,7 +2132,7 @@ export default function AdminCardapio() {
 
                                 <button
                                   type="button"
-                                  onClick={() => handleDeleteExtra(extra.id)}
+                                  onClick={() => handleDeleteExtra(extra.id, index)}
                                   className="p-1.5 rounded-lg border border-red-500/20 text-red-400/60 hover:text-red-300 hover:bg-red-500/10 cursor-pointer transition-all"
                                   title="Remover adicional"
                                 >

@@ -7,6 +7,7 @@ import {
   getActiveTenantSlug,
   getTenantStorageKey,
   isDefaultPrimaryTenant,
+  patchActiveTenantMenuCatalog,
 } from "./tenantScope";
 import { emitTenantLiveAction } from "./liveActivity";
 
@@ -71,7 +72,9 @@ export function getDefaultMenuCatalog(): MenuCatalog {
       ...product,
       categoryId: product.categoryId || DEFAULT_CATEGORY_ID,
       order: index,
-      extras: product.extras ?? getDefaultExtrasForProduct(product.categoryId || product.name),
+      extras: Array.isArray(product.extras)
+        ? product.extras
+        : getDefaultExtrasForProduct(product.categoryId || product.name),
     })),
   });
 }
@@ -175,6 +178,7 @@ export function saveLocalMenuCatalog(catalog: MenuCatalog, broadcastAcrossTabs =
   const slug = getActiveTenantSlug();
   const normalized = normalizeCatalog(catalog);
   catalogBySlug.set(slug, normalized);
+  patchActiveTenantMenuCatalog(normalized);
 
   if (typeof localStorage !== "undefined") {
     try {
@@ -213,16 +217,6 @@ export async function fetchMenuCatalog(): Promise<MenuCatalog> {
   }
 
   try {
-    const tenantCat = active?.menu_catalog as Partial<MenuCatalog> | undefined;
-    if (
-      tenantCat &&
-      Array.isArray(tenantCat.categories) &&
-      Array.isArray(tenantCat.products) &&
-      (tenantCat.products.length > 0 || tenantCat.categories.length > 0)
-    ) {
-      return saveLocalMenuCatalog(tenantCat as MenuCatalog, false);
-    }
-
     if (isSupabaseConfigured && tenantId) {
       const { data, error } = await supabase
         .from("tenants")
@@ -261,6 +255,16 @@ export async function fetchMenuCatalog(): Promise<MenuCatalog> {
           return saveLocalMenuCatalog(parsed, false);
         }
       }
+    }
+
+    const tenantCat = active?.menu_catalog as Partial<MenuCatalog> | undefined;
+    if (
+      tenantCat &&
+      Array.isArray(tenantCat.categories) &&
+      Array.isArray(tenantCat.products) &&
+      (tenantCat.products.length > 0 || tenantCat.categories.length > 0)
+    ) {
+      return saveLocalMenuCatalog(tenantCat as MenuCatalog, false);
     }
 
     return catalogBySlug.get(slug) ?? getMenuCatalog();
@@ -360,19 +364,23 @@ export async function saveMenuCatalog(catalog: MenuCatalog): Promise<{
 
   try {
     if (tenantId) {
-      const { error: tenantErr } = await supabase
+      const { data: updatedRow, error: tenantErr } = await supabase
         .from("tenants")
         .update({
           menu_catalog: normalized,
           updated_at: nowIso,
         })
-        .eq("id", tenantId);
+        .eq("id", tenantId)
+        .select("id, updated_at")
+        .maybeSingle();
 
       if (tenantErr) {
         remoteError = tenantErr.message;
+      } else if (!updatedRow?.id) {
+        remoteError = "Permissão negada ou restaurante não encontrado ao salvar no Supabase.";
       } else {
         savedToRemote = true;
-        lastRemoteUpdatedBySlug.set(slug, nowIso);
+        lastRemoteUpdatedBySlug.set(slug, String(updatedRow.updated_at || nowIso));
       }
     }
 

@@ -42,7 +42,7 @@ export default function ProductModal({
 
   const rawProductExtras: ProductExtra[] = useMemo(() => {
     if (!product) return [];
-    if (product.extras !== undefined) {
+    if (Array.isArray(product.extras)) {
       return product.extras.filter((e) => e.available !== false);
     }
     return getDefaultExtrasForProduct(product.categoryId || product.name).filter((e) => e.available !== false);
@@ -105,12 +105,11 @@ export default function ProductModal({
           setSecondFlavorId(null);
           setSecondFlavorSearch("");
 
-          const initialExtras =
-            product.extras !== undefined
-              ? product.extras.filter((e) => e.available !== false)
-              : getDefaultExtrasForProduct(product.categoryId || product.name).filter(
-                  (e) => e.available !== false
-                );
+          const initialExtras = Array.isArray(product.extras)
+            ? product.extras.filter((e) => e.available !== false)
+            : getDefaultExtrasForProduct(product.categoryId || product.name).filter(
+                (e) => e.available !== false
+              );
 
           const cats = Array.from(
             new Set(initialExtras.map((e) => e.category?.trim() || "Adicionais"))

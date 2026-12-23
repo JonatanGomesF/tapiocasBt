@@ -78,3 +78,11 @@ export function subscribeActiveTenant(
     listeners.delete(callback);
   };
 }
+
+export function patchActiveTenantMenuCatalog(menuCatalog: ActiveTenantSnapshot["menu_catalog"]): void {
+  if (!currentTenant) return;
+  currentTenant = {
+    ...currentTenant,
+    menu_catalog: menuCatalog,
+  };
+}
