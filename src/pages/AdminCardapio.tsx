@@ -14,7 +14,14 @@ import {
   type MenuProduct,
   type ProductExtra,
 } from "../lib/menuCatalog";
+import type { PizzaSizeKey } from "../data/products";
 import { getDefaultExtrasForProduct } from "../data/extras";
+
+const PIZZA_SIZE_CHOICES: { key: PizzaSizeKey; label: string }[] = [
+  { key: "media", label: "Média" },
+  { key: "grande", label: "Grande" },
+  { key: "familia", label: "Família" },
+];
 import {
   fetchAvailabilitySnapshot,
   getCategoryAvailability,
@@ -175,6 +182,7 @@ export default function AdminCardapio() {
   const [extraName, setExtraName] = useState("");
   const [extraPrice, setExtraPrice] = useState("");
   const [extraCategory, setExtraCategory] = useState("Adicionais");
+  const [extraSizes, setExtraSizes] = useState<PizzaSizeKey[]>([]);
   const [extrasFilterCategory, setExtrasFilterCategory] = useState("all");
 
   const showToast = (type: "success" | "error" | "info", message: string) => {
@@ -544,6 +552,13 @@ export default function AdminCardapio() {
     }
   };
 
+  const toggleExtraSize = (size: PizzaSizeKey) => {
+    setExtraSizes((prev) => {
+      const next = prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size];
+      return next.length === PIZZA_SIZE_CHOICES.length ? [] : next;
+    });
+  };
+
   // ── GERENCIAMENTO DE ADICIONAIS POR ITEM (CRIAR, DELETAR, ATUALIZAR) ──
   const openExtrasModal = (product: MenuProduct) => {
     setExtrasModalProduct(product);
@@ -555,6 +570,7 @@ export default function AdminCardapio() {
     setExtraName("");
     setExtraPrice("");
     setExtraCategory("Adicionais");
+    setExtraSizes([]);
     setExtrasFilterCategory("all");
   };
 
@@ -564,6 +580,7 @@ export default function AdminCardapio() {
     setEditingExtraId(null);
     setExtraName("");
     setExtraPrice("");
+    setExtraSizes([]);
   };
 
   const openFormExtrasModal = () => {
@@ -584,6 +601,7 @@ export default function AdminCardapio() {
     setExtraName("");
     setExtraPrice("");
     setExtraCategory("Adicionais");
+    setExtraSizes([]);
     setExtrasFilterCategory("all");
   };
 
@@ -601,6 +619,7 @@ export default function AdminCardapio() {
     }
 
     const categoryTrimmed = extraCategory.trim() || "Adicionais";
+    const normalizedSizes = extraSizes.length > 0 ? [...extraSizes] : undefined;
 
     if (editingExtraId !== null) {
       // Atualização de adicional existente (Update)
@@ -612,6 +631,7 @@ export default function AdminCardapio() {
                 name: trimmedName,
                 price: priceNum,
                 category: categoryTrimmed,
+                sizes: normalizedSizes,
               }
             : extra
         )
@@ -619,6 +639,7 @@ export default function AdminCardapio() {
       setEditingExtraId(null);
       setExtraName("");
       setExtraPrice("");
+      setExtraSizes([]);
       showToast("info", `Adicional "${trimmedName}" atualizado!`);
     } else {
       // Criação de novo adicional (Create)
@@ -628,10 +649,12 @@ export default function AdminCardapio() {
         price: priceNum,
         category: categoryTrimmed,
         available: true,
+        ...(normalizedSizes ? { sizes: normalizedSizes } : {}),
       };
       setModalExtras((prev) => [...prev, newExtra]);
       setExtraName("");
       setExtraPrice("");
+      setExtraSizes([]);
       showToast("info", `Adicional "${trimmedName}" adicionado à lista!`);
     }
   };
@@ -641,6 +664,7 @@ export default function AdminCardapio() {
     setExtraName(extra.name);
     setExtraPrice(String(extra.price));
     setExtraCategory(extra.category || "Adicionais");
+    setExtraSizes(Array.isArray(extra.sizes) ? [...extra.sizes] : []);
   };
 
   const handleCancelEditExtra = () => {
@@ -648,6 +672,7 @@ export default function AdminCardapio() {
     setExtraName("");
     setExtraPrice("");
     setExtraCategory("Adicionais");
+    setExtraSizes([]);
   };
 
   const handleDeleteExtra = (extraId: string | number) => {
@@ -1818,11 +1843,46 @@ export default function AdminCardapio() {
                   </div>
                 </div>
 
+                {/* Vínculo opcional por tamanho de pizza */}
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.15em]">
+                    Aplica-se aos tamanhos:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setExtraSizes([])}
+                    className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${
+                      extraSizes.length === 0
+                        ? "bg-primary/20 text-primary border-primary/50"
+                        : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
+                    }`}
+                  >
+                    Todos
+                  </button>
+                  {PIZZA_SIZE_CHOICES.map((sz) => {
+                    const selected = extraSizes.includes(sz.key);
+                    return (
+                      <button
+                        key={sz.key}
+                        type="button"
+                        onClick={() => toggleExtraSize(sz.key)}
+                        className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${
+                          selected
+                            ? "bg-primary/20 text-primary border-primary/50"
+                            : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
+                        }`}
+                      >
+                        {sz.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 {/* Sugestões rápidas de categoria + Botão de Ação */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] text-white/30 font-semibold mr-1">Sugestões:</span>
-                    {["Adicionais", "Molhos", "Refrigerantes", "Sushi", "Bebidas", "Acompanhamentos"].map((cat) => (
+                    {["Adicionais", "Bordas Recheadas", "Molhos", "Refrigerantes", "Bebidas", "Acompanhamentos"].map((cat) => (
                       <button
                         key={cat}
                         type="button"
@@ -1982,6 +2042,13 @@ export default function AdminCardapio() {
                                   <span className="px-2 py-0.2 rounded-md bg-white/[0.04] text-white/50 border border-white/[0.06] text-[10px] font-semibold">
                                     {extra.category || "Adicionais"}
                                   </span>
+                                  {extra.sizes && extra.sizes.length > 0 && (
+                                    <span className="px-2 py-0.2 rounded-md bg-primary/15 text-primary border border-primary/30 text-[10px] font-bold">
+                                      {extra.sizes
+                                        .map((s) => PIZZA_SIZE_CHOICES.find((c) => c.key === s)?.label || s)
+                                        .join(" / ")}
+                                    </span>
+                                  )}
                                   {extra.available === false && (
                                     <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-black uppercase">
                                       Pausado

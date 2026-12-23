@@ -1,10 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import type { Product, ProductExtra } from "../data/products";
+import type { Product, ProductExtra, PizzaSizeKey } from "../data/products";
 import type { Product as CartProduct } from "../context/CartContext";
 import { getDefaultExtrasForProduct } from "../data/extras";
 import { X, Plus, Minus, Check, ChevronRight, Search } from "lucide-react";
-
-type PizzaSizeKey = "media" | "grande" | "familia";
 
 const PIZZA_SIZE_OPTIONS: { key: PizzaSizeKey; label: string; slices: string }[] = [
   { key: "media", label: "Média", slices: "6 pedaços" },
@@ -34,13 +32,14 @@ export default function ProductModal({
   const [selectedExtras, setSelectedExtras] = useState<(string | number)[]>([]);
   const [activeExtraCategory, setActiveExtraCategory] = useState("Adicionais");
   const [selectedSize, setSelectedSize] = useState<PizzaSizeKey>("grande");
+  const [selectedSizeOptionIndex, setSelectedSizeOptionIndex] = useState(0);
   const [halfAndHalf, setHalfAndHalf] = useState(false);
   const [secondFlavorId, setSecondFlavorId] = useState<number | null>(null);
   const [secondFlavorSearch, setSecondFlavorSearch] = useState("");
   const [visible, setVisible] = useState(false);
   const openedProductIdRef = useRef<number | null>(null);
 
-  const productExtras: ProductExtra[] = useMemo(() => {
+  const rawProductExtras: ProductExtra[] = useMemo(() => {
     if (!product) return [];
     if (product.extras !== undefined) {
       return product.extras.filter((e) => e.available !== false);
@@ -48,9 +47,42 @@ export default function ProductModal({
     return getDefaultExtrasForProduct(product.categoryId || product.name).filter((e) => e.available !== false);
   }, [product]);
 
+  const isConfigurablePizzaModal = Boolean(
+    product?.isPizza &&
+      product?.pizzaPrices &&
+      !product?.promotionActive &&
+      product?.categoryId !== "promocoes"
+  );
+
+  const activePizzaSizeForExtras: PizzaSizeKey | null = useMemo(() => {
+    if (!product) return null;
+    if (isConfigurablePizzaModal) return selectedSize;
+    if (
+      /promoc/i.test(product.categoryId || "") ||
+      /\b(média|media|grande|família|familia)\b/i.test(product.size || "")
+    ) {
+      if (/\bfam[ií]lia\b/i.test(product.size || "")) return "familia";
+      if (/\bm[eé]dia\b/i.test(product.size || "")) return "media";
+      if (/\bgrande\b/i.test(product.size || "")) return "grande";
+    }
+    return null;
+  }, [product, isConfigurablePizzaModal, selectedSize]);
+
+  const productExtras: ProductExtra[] = useMemo(() => {
+    return rawProductExtras.filter((extra) => {
+      if (!extra.sizes || extra.sizes.length === 0) return true;
+      if (!activePizzaSizeForExtras) return true;
+      return extra.sizes.includes(activePizzaSizeForExtras);
+    });
+  }, [rawProductExtras, activePizzaSizeForExtras]);
+
   const extraCategories = useMemo(() => {
     return Array.from(new Set(productExtras.map((e) => e.category?.trim() || "Adicionais")));
   }, [productExtras]);
+
+  const effectiveActiveExtraCategory = extraCategories.includes(activeExtraCategory)
+    ? activeExtraCategory
+    : extraCategories[0] ?? "Adicionais";
 
   useEffect(() => {
     const rafId = requestAnimationFrame(() => {
@@ -61,6 +93,7 @@ export default function ProductModal({
           setObservation("");
           setSelectedExtras([]);
           setSelectedSize("grande");
+          setSelectedSizeOptionIndex(0);
           setHalfAndHalf(false);
           setSecondFlavorId(null);
           setSecondFlavorSearch("");
@@ -95,6 +128,18 @@ export default function ProductModal({
     });
   }
 
+  function handleSelectSize(newSize: PizzaSizeKey) {
+    setSelectedSize(newSize);
+    setSelectedExtras((prev) =>
+      prev.filter((selectedId) => {
+        const extra = rawProductExtras.find((e) => String(e.id) === String(selectedId));
+        if (!extra) return false;
+        if (!extra.sizes || extra.sizes.length === 0) return true;
+        return extra.sizes.includes(newSize);
+      })
+    );
+  }
+
   const isAvailable = storeOpen && product.available !== false;
 
   const isConfigurablePizza = Boolean(
@@ -124,12 +169,22 @@ export default function ProductModal({
       ? secondFlavorCandidates.find((p) => p.id === secondFlavorId) ?? null
       : null;
 
+  const hasCustomSizeOptions = Boolean(
+    !isConfigurablePizza && product.sizeOptions && product.sizeOptions.length > 0
+  );
+
+  const activeCustomSizeOption = hasCustomSizeOptions
+    ? (product.sizeOptions![selectedSizeOptionIndex] ?? product.sizeOptions![0])
+    : null;
+
   const selectedSizeMeta =
     PIZZA_SIZE_OPTIONS.find((s) => s.key === selectedSize) ?? PIZZA_SIZE_OPTIONS[1];
 
   const flavor1Price =
     isConfigurablePizza && product.pizzaPrices
       ? Number(product.pizzaPrices[selectedSize] ?? product.price)
+      : activeCustomSizeOption
+      ? Number(activeCustomSizeOption.price)
       : Number(product.promotionalPrice ?? product.price);
 
   const flavor2Price =
@@ -146,6 +201,8 @@ export default function ProductModal({
   const canAddToCart = isAvailable && !needsSecondFlavor;
   const resolvedSize = isConfigurablePizza
     ? `${selectedSizeMeta.label} (${selectedSizeMeta.slices})`
+    : activeCustomSizeOption
+    ? activeCustomSizeOption.label
     : product.size;
   const resolvedName =
     isConfigurablePizza && halfAndHalf && secondFlavor
@@ -233,6 +290,43 @@ export default function ProductModal({
             )}
           </div>
 
+          {/* ── Custom Size Options (e.g. Marmitex Pequena / Média / Grande / Divisória) ── */}
+          {hasCustomSizeOptions && product.sizeOptions && (
+            <div className="px-6 py-4 border-b border-gray-100">
+              <div className="flex items-center justify-between mb-2.5">
+                <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em]">
+                  Escolha o Tamanho
+                </h3>
+                <span className="text-[10px] font-bold text-primary uppercase">Obrigatório</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {product.sizeOptions.map((opt, idx) => {
+                  const active =
+                    (product.sizeOptions![selectedSizeOptionIndex] ? selectedSizeOptionIndex : 0) === idx;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setSelectedSizeOptionIndex(idx)}
+                      className={`rounded-xl p-2.5 text-left border transition-all cursor-pointer ${
+                        active
+                          ? "border-primary bg-orange-50/70 shadow-sm"
+                          : "border-gray-200 bg-gray-50/60 hover:border-gray-300"
+                      }`}
+                    >
+                      <p className={`text-xs font-black ${active ? "text-primary" : "text-gray-800"}`}>
+                        {opt.label}
+                      </p>
+                      <p className="text-xs font-extrabold text-gray-900 mt-1">
+                        R$ {Number(opt.price).toFixed(2)}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* ── Pizza Size & Meio a Meio section ── */}
           {isConfigurablePizza && product.pizzaPrices && (
             <div className="px-6 py-4 border-b border-gray-100 space-y-4">
@@ -251,7 +345,7 @@ export default function ProductModal({
                       <button
                         key={opt.key}
                         type="button"
-                        onClick={() => setSelectedSize(opt.key)}
+                        onClick={() => handleSelectSize(opt.key)}
                         className={`rounded-xl p-2.5 text-left border transition-all cursor-pointer ${
                           active
                             ? "border-primary bg-orange-50/70 shadow-sm"
@@ -397,7 +491,7 @@ export default function ProductModal({
                       type="button"
                       onClick={() => setActiveExtraCategory(category)}
                       className={`px-3 py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${
-                        activeExtraCategory === category
+                        effectiveActiveExtraCategory === category
                           ? "bg-primary text-white shadow-md shadow-orange-950/20"
                           : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                       }`}
@@ -412,7 +506,7 @@ export default function ProductModal({
                 {productExtras
                   .filter((extra) => {
                     if (extraCategories.length <= 1) return true;
-                    return (extra.category?.trim() || "Adicionais") === activeExtraCategory;
+                    return (extra.category?.trim() || "Adicionais") === effectiveActiveExtraCategory;
                   })
                   .map((extra) => {
                     const isChecked = selectedExtras.some((id) => String(id) === String(extra.id));

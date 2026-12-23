@@ -19,12 +19,20 @@ import frangoCreamCheeseImg from "../assets/tapiocas/frango-cream-cheese.jpg";
 import pizzaImg from "../assets/tapiocas/pizza.jpg";
 import presuntoQueijoImg from "../assets/tapiocas/presunto-queijo.jpg";
 
+export type PizzaSizeKey = "media" | "grande" | "familia";
+
+export type ProductSizeOption = {
+  label: string;
+  price: number;
+};
+
 export type ProductExtra = {
   id: string | number;
   name: string;
   price: number;
   category?: string;
   available?: boolean;
+  sizes?: PizzaSizeKey[];
 };
 
 export type PizzaPrices = {
@@ -47,6 +55,7 @@ export type Product = {
   extras?: ProductExtra[];
   isPizza?: boolean;
   pizzaPrices?: PizzaPrices;
+  sizeOptions?: ProductSizeOption[];
 };
 
 export const products: Product[] = [

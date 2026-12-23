@@ -21,9 +21,15 @@ export default function ProductCard({
       !product.promotionActive &&
       product.categoryId !== "promocoes"
   );
-  const startingPrice = hasPizzaSizes && product.pizzaPrices
-    ? Math.min(product.pizzaPrices.media, product.pizzaPrices.grande, product.pizzaPrices.familia)
-    : product.price;
+  const hasSizeOptions = Boolean(
+    !hasPizzaSizes && product.sizeOptions && product.sizeOptions.length > 0
+  );
+  const startingPrice =
+    hasPizzaSizes && product.pizzaPrices
+      ? Math.min(product.pizzaPrices.media, product.pizzaPrices.grande, product.pizzaPrices.familia)
+      : hasSizeOptions && product.sizeOptions
+      ? Math.min(...product.sizeOptions.map((opt) => Number(opt.price)))
+      : product.price;
 
   return (
     <article
@@ -88,7 +94,7 @@ export default function ProductCard({
                   R$ {product.promotionalPrice?.toFixed(2)}
                 </span>
               </div>
-            ) : hasPizzaSizes ? (
+            ) : hasPizzaSizes || hasSizeOptions ? (
               <div>
                 <span className="text-[10px] text-gray-400 font-bold block leading-none">
                   A partir de
@@ -109,7 +115,7 @@ export default function ProductCard({
               e.stopPropagation();
               if (!isAvailable) return;
 
-              if (hasPizzaSizes) {
+              if (hasPizzaSizes || hasSizeOptions) {
                 onOpenProduct(product);
                 return;
               }
