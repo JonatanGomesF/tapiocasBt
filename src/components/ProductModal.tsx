@@ -352,7 +352,11 @@ export default function ProductModal({
                 </h3>
                 <span className="text-[10px] font-bold text-primary uppercase">Obrigatório</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div
+                className={`grid gap-2 ${
+                  product.sizeOptions.length === 3 ? "grid-cols-3" : "grid-cols-2"
+                }`}
+              >
                 {product.sizeOptions.map((opt, idx) => {
                   const active =
                     (product.sizeOptions![selectedSizeOptionIndex] ? selectedSizeOptionIndex : 0) === idx;
