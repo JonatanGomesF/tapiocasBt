@@ -112,30 +112,27 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090909] flex items-center justify-center px-4 font-sans-montserrat">
-      {/* Glow de fundo */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_60%,rgba(250,100,0,0.15)_0%,transparent_70%)] pointer-events-none" />
+    <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4 font-sans-montserrat">
+      {/* Glow suave de fundo */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_60%,rgba(249,115,22,0.08)_0%,transparent_70%)] pointer-events-none" />
 
       <div className="relative w-full max-w-sm">
         {/* Card */}
-        <div
-          className="rounded-2xl p-8 space-y-6"
-          style={{ background: "rgba(20,20,20,0.95)", border: "1px solid rgba(255,255,255,0.07)", backdropFilter: "blur(12px)" }}
-        >
+        <div className="rounded-2xl p-8 space-y-6 bg-white border border-slate-300 shadow-sm">
           {/* Header */}
           <div className="flex flex-col items-center gap-3 text-center">
-            <div className="w-20 h-20 rounded-2xl bg-[#050814] p-0.5 flex items-center justify-center shadow-lg shadow-sky-950/50 border border-sky-400/40 overflow-hidden">
+            <div className="w-20 h-20 rounded-2xl bg-[#050814] p-0.5 flex items-center justify-center shadow-sm border border-sky-500/40 overflow-hidden">
               <img src={nuvoraLogoUrl} alt="NUVORA Food" className="w-full h-full object-cover rounded-[14px]" />
             </div>
             <div>
-              <h1 className="text-white font-black text-xl tracking-tight">
-                NUVORA <span className="text-sky-400">Food</span>
+              <h1 className="text-slate-900 font-black text-xl tracking-tight">
+                NUVORA <span className="text-sky-600">Food</span>
               </h1>
-              <p className="text-[#FFB703] text-[10px] font-black tracking-[0.2em] mt-0.5 uppercase">
+              <p className="text-amber-600 text-[10px] font-black tracking-[0.2em] mt-0.5 uppercase">
                 Painel Administrativo
               </p>
               {storeName && (
-                <p className="text-white/55 text-[11px] font-semibold mt-1 truncate max-w-[240px]">
+                <p className="text-slate-600 text-[11px] font-semibold mt-1 truncate max-w-[240px]">
                   {storeName}
                 </p>
               )}
@@ -143,49 +140,49 @@ export default function AdminLogin() {
           </div>
 
           {!isSupabaseConfigured && (
-            <div className="text-[11px] text-amber-300 font-semibold bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
+            <div className="text-[11px] text-amber-800 font-semibold bg-amber-50 border border-amber-300 rounded-lg px-3 py-2">
               Banco de dados Supabase não configurado neste ambiente. Configure <code className="font-mono">.env</code> antes de autenticar.
             </div>
           )}
 
           {/* Divider */}
-          <div className="h-px bg-white/[0.06]" />
+          <div className="h-px bg-slate-200" />
 
           {/* Form */}
           <form onSubmit={login} className="space-y-4">
             {/* Email */}
             <div className="space-y-1.5">
-              <label className="text-white/40 text-[10px] font-bold tracking-[0.2em] uppercase">E-mail</label>
+              <label className="text-slate-700 text-[10px] font-bold tracking-[0.2em] uppercase">E-mail</label>
               <div className="relative">
-                <Mail size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/25" />
+                <Mail size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   placeholder="seuemail@restaurante.com"
-                  className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary/60 focus:ring-1 focus:ring-primary/20 rounded-xl pl-9 pr-4 py-3 text-white text-sm outline-none transition-all duration-200 placeholder:text-white/20"
+                  className="w-full bg-white border border-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 rounded-xl pl-9 pr-4 py-3 text-slate-900 text-sm outline-none transition-all duration-200 placeholder:text-slate-500"
                 />
               </div>
             </div>
 
             {/* Senha */}
             <div className="space-y-1.5">
-              <label className="text-white/40 text-[10px] font-bold tracking-[0.2em] uppercase">Senha</label>
+              <label className="text-slate-700 text-[10px] font-bold tracking-[0.2em] uppercase">Senha</label>
               <div className="relative">
-                <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/25" />
+                <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type={showPwd ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   placeholder="••••••••"
-                  className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary/60 focus:ring-1 focus:ring-primary/20 rounded-xl pl-9 pr-10 py-3 text-white text-sm outline-none transition-all duration-200 placeholder:text-white/20"
+                  className="w-full bg-white border border-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 rounded-xl pl-9 pr-10 py-3 text-slate-900 text-sm outline-none transition-all duration-200 placeholder:text-slate-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPwd((v) => !v)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/25 hover:text-white/60 transition-colors cursor-pointer"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
                 >
                   {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
@@ -194,7 +191,7 @@ export default function AdminLogin() {
 
             {/* Erro */}
             {error && (
-              <div className="text-[11px] text-red-400 font-semibold bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+              <div className="text-[11px] text-red-700 font-semibold bg-red-50 border border-red-300 rounded-lg px-3 py-2">
                 {error}
               </div>
             )}
@@ -203,7 +200,7 @@ export default function AdminLogin() {
             <button
               type="submit"
               disabled={loading}
-              className="group w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white font-black text-sm tracking-wider uppercase rounded-xl py-3.5 transition-all duration-300 hover:scale-[1.02] active:scale-95 shadow-lg shadow-orange-950/30 cursor-pointer overflow-hidden relative"
+              className="group w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white font-black text-sm tracking-wider uppercase rounded-xl py-3.5 transition-all duration-300 hover:scale-[1.02] active:scale-95 shadow-sm cursor-pointer overflow-hidden relative"
             >
               <span className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
               <LogIn size={16} className="relative z-10" />
@@ -213,7 +210,7 @@ export default function AdminLogin() {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-white/30 text-[10px] font-semibold mt-4">
+        <p className="text-center text-slate-500 text-[10px] font-semibold mt-4">
           © {new Date().getFullYear()} NUVORA Food — Acesso restrito
         </p>
       </div>

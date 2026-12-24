@@ -66,18 +66,18 @@ const STATUSES = [
 
 const STATUS_META: Record<string, { label: string; color: string; next?: string; nextLabel?: string }> = {
   pending: { label: "Pendente", color: "bg-yellow-500/15 text-yellow-400 border-yellow-500/20", next: "preparing", nextLabel: "Preparar" },
-  preparing: { label: "Preparando", color: "bg-blue-500/15 text-blue-400 border-blue-500/20", next: "delivery", nextLabel: "Entregar" },
-  delivery: { label: "Em entrega", color: "bg-purple-500/15 text-purple-400 border-purple-500/20", next: "delivered", nextLabel: "Entregue" },
-  delivered: { label: "Entregue", color: "bg-green-500/15 text-green-400 border-green-500/20" },
-  cancelled: { label: "Cancelado", color: "bg-red-500/15 text-red-400 border-red-500/20" },
+  preparing: { label: "Preparando", color: "bg-blue-500/15 text-blue-700 border-blue-500/20", next: "delivery", nextLabel: "Entregar" },
+  delivery: { label: "Em entrega", color: "bg-purple-50 text-purple-700 border-purple-300", next: "delivered", nextLabel: "Entregue" },
+  delivered: { label: "Entregue", color: "bg-emerald-50 text-emerald-700 border-emerald-300" },
+  cancelled: { label: "Cancelado", color: "bg-red-50 text-red-700 border-red-300" },
 };
 
 const KANBAN_COLUMNS = [
   { value: "pending", label: "Pendente", color: "border-yellow-500/15 bg-yellow-500/[0.02]", iconColor: "text-yellow-400" },
-  { value: "preparing", label: "Preparo", color: "border-blue-500/15 bg-blue-500/[0.02]", iconColor: "text-blue-400" },
-  { value: "delivery", label: "Entrega", color: "border-purple-500/15 bg-purple-500/[0.02]", iconColor: "text-purple-400" },
-  { value: "delivered", label: "Entregue", color: "border-green-500/15 bg-green-500/[0.02]", iconColor: "text-green-400" },
-  { value: "cancelled", label: "Cancelado", color: "border-red-500/15 bg-red-500/[0.02]", iconColor: "text-red-400" },
+  { value: "preparing", label: "Preparo", color: "border-blue-500/15 bg-blue-500/[0.02]", iconColor: "text-blue-700" },
+  { value: "delivery", label: "Entrega", color: "border-purple-500/15 bg-purple-500/[0.02]", iconColor: "text-purple-700" },
+  { value: "delivered", label: "Entregue", color: "border-green-500/15 bg-green-500/[0.02]", iconColor: "text-emerald-700" },
+  { value: "cancelled", label: "Cancelado", color: "border-red-500/15 bg-red-500/[0.02]", iconColor: "text-red-700" },
 ];
 
 const playBeep = () => {
@@ -403,35 +403,29 @@ export default function AdminPedidos() {
     <AdminLayout>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-white font-black text-xl tracking-tight">Painel de Pedidos</h1>
-          <p className="text-white/30 text-xs font-medium mt-0.5">{orders.length} pedido(s) carregados</p>
+          <h1 className="text-slate-900 font-black text-xl tracking-tight">Painel de Pedidos</h1>
+          <p className="text-slate-500 text-xs font-medium mt-0.5">{orders.length} pedido(s) carregados</p>
         </div>
         <div className="flex items-center gap-2">
           {/* Toggler de Visualização */}
-          <div className="bg-white/[0.04] p-1 rounded-xl border border-white/[0.08] flex items-center gap-1">
+          <div className="bg-slate-50 p-1 rounded-xl border border-slate-300 flex items-center gap-1">
             <button
               onClick={() => setViewMode("kanban")}
-              className={`p-1.5 rounded-lg transition-all cursor-pointer ${viewMode === "kanban"
-                  ? "bg-[#c0261a] text-white shadow-md shadow-red-900/30"
-                  : "text-white/40 hover:text-white/70"
-                }`}
+              className={`p-1.5 rounded-lg transition-all cursor-pointer ${viewMode === "kanban" ? "bg-[#c0261a] text-white shadow-md shadow-sm" : "text-slate-600 hover:text-slate-700" }`}
               title="Visualização Kanban"
             >
               <LayoutGrid size={15} />
             </button>
             <button
               onClick={() => setViewMode("table")}
-              className={`p-1.5 rounded-lg transition-all cursor-pointer ${viewMode === "table"
-                  ? "bg-[#c0261a] text-white shadow-md shadow-red-900/30"
-                  : "text-white/40 hover:text-white/70"
-                }`}
+              className={`p-1.5 rounded-lg transition-all cursor-pointer ${viewMode === "table" ? "bg-[#c0261a] text-white shadow-md shadow-sm" : "text-slate-600 hover:text-slate-700" }`}
               title="Visualização Lista"
             >
               <List size={15} />
             </button>
           </div>
 
-          <button onClick={() => load()} className="p-2 rounded-xl border border-white/[0.08] text-white/40 hover:text-white hover:border-white/20 transition-all cursor-pointer">
+          <button onClick={() => load()} className="p-2 rounded-xl border border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer">
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
         </div>
@@ -441,12 +435,12 @@ export default function AdminPedidos() {
       <div className="flex flex-col sm:flex-row gap-3 mb-5">
         {/* Search */}
         <div className="relative flex-1">
-          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/25" />
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por ID, nome ou telefone..."
-            className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[#c0261a]/50 rounded-xl pl-9 pr-4 py-2.5 text-white text-sm outline-none transition-all placeholder:text-white/20"
+            className="w-full bg-white border border-slate-400 focus:border-[#c0261a]/50 rounded-xl pl-9 pr-4 py-2.5 text-slate-900 text-sm outline-none transition-all placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
           />
         </div>
 
@@ -456,11 +450,11 @@ export default function AdminPedidos() {
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="appearance-none bg-white/[0.04] border border-white/[0.08] rounded-xl pl-4 pr-8 py-2.5 text-white text-sm outline-none cursor-pointer"
+              className="appearance-none bg-slate-50 border border-slate-300 rounded-xl pl-4 pr-8 py-2.5 text-slate-900 text-sm outline-none cursor-pointer"
             >
-              {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              {STATUSES.map((s) => <option className="bg-white text-slate-900" key={s.value} value={s.value}>{s.label}</option>)}
             </select>
-            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
+            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
           </div>
         )}
       </div>
@@ -482,15 +476,15 @@ export default function AdminPedidos() {
                 className={`flex-1 min-w-[280px] max-w-[320px] rounded-2xl border p-4 flex flex-col gap-3 ${col.color} transition-colors duration-200`}
               >
                 {/* Header da coluna */}
-                <div className="flex items-center justify-between pb-2 border-b border-white/[0.05]">
-                  <span className="text-white text-[11px] font-black uppercase tracking-wider flex items-center gap-2">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <span className="text-slate-900 text-[11px] font-black uppercase tracking-wider flex items-center gap-2">
                     {(() => {
                       const ColIcon = STATUS_ICONS[col.value] || Clock;
                       return <ColIcon size={12} className={col.iconColor} />;
                     })()}
                     {col.label}
                   </span>
-                  <span className="text-white/40 text-[10px] font-bold bg-white/[0.04] px-2.5 py-0.5 rounded-full">
+                  <span className="text-slate-600 text-[10px] font-bold bg-slate-50 px-2.5 py-0.5 rounded-full">
                     {colOrders.length}
                   </span>
                 </div>
@@ -498,7 +492,7 @@ export default function AdminPedidos() {
                 {/* Cards Container */}
                 <div className="flex-1 overflow-y-auto space-y-3 pr-1 scrollbar-thin scrollbar-thumb-white/5">
                   {colOrders.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-white/15 text-xs py-12 text-center">
+                    <div className="h-full flex flex-col items-center justify-center text-slate-400 text-xs py-12 text-center">
                       <Package size={20} className="opacity-10 mb-1" />
                       Sem pedidos
                     </div>
@@ -512,43 +506,43 @@ export default function AdminPedidos() {
                           onDragStart={(e) => {
                             e.dataTransfer.setData("orderId", order.id.toString());
                           }}
-                          className="bg-[#141414] border border-white/[0.05] hover:border-white/15 rounded-xl p-3.5 space-y-2.5 transition-all active:scale-[0.98] cursor-grab active:cursor-grabbing hover:shadow-lg hover:shadow-black/30 group"
+                          className="bg-white shadow-sm border border-slate-200 hover:border-slate-300 rounded-xl p-3.5 space-y-2.5 transition-all active:scale-[0.98] cursor-grab active:cursor-grabbing hover:shadow-lg hover:shadow-black/30 group"
                         >
                           {/* Header do Card */}
                           <div className="flex items-center justify-between">
-                            <span className="text-white/60 font-mono text-[10px] font-bold group-hover:text-white">#{order.id}</span>
-                            <span className="text-white/30 text-[9px] font-semibold">
+                            <span className="text-slate-600 font-mono text-[10px] font-bold group-hover:text-slate-900">#{order.id}</span>
+                            <span className="text-slate-500 text-[9px] font-semibold">
                               {new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                             </span>
                           </div>
 
                           {/* Cliente Info */}
                           <div>
-                            <div className="text-white font-bold text-xs truncate">{order.customer_name}</div>
-                            <div className="text-white/40 text-[10px] mt-0.5 truncate">
+                            <div className="text-slate-900 font-bold text-xs truncate">{order.customer_name}</div>
+                            <div className="text-slate-600 text-[10px] mt-0.5 truncate">
                               {order.street}, {order.number}
                             </div>
                           </div>
 
                           {/* Preço e Pagamento */}
-                          <div className="flex items-center justify-between border-t border-white/[0.03] pt-2">
+                          <div className="flex items-center justify-between border-t border-slate-200 pt-2">
                             <div className="text-[#c0261a] font-black text-xs">
                               R$ {Number(order.total).toFixed(2)}
                             </div>
-                            <div className="text-white/40 text-[9px] font-bold">
+                            <div className="text-slate-600 text-[9px] font-bold">
                               {order.payment_method}
                             </div>
                           </div>
 
                           {STAGE_DURATIONS[order.status] && formatRemaining(order.id) && (
-                            <div className="text-white/40 text-[11px] mt-1 font-mono">{formatRemaining(order.id)}</div>
+                            <div className="text-slate-600 text-[11px] mt-1 font-mono">{formatRemaining(order.id)}</div>
                           )}
 
                           {/* Ações Rápidas */}
                           <div className="flex items-center gap-1.5 pt-1">
                             <button
                               onClick={() => setSelected(order)}
-                              className="p-1.5 rounded-lg border border-white/[0.08] text-white/40 hover:text-white hover:border-white/20 transition-all cursor-pointer flex items-center justify-center flex-shrink-0"
+                              className="p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer flex items-center justify-center flex-shrink-0"
                               title="Ver Detalhes"
                             >
                               <Eye size={12} />
@@ -556,7 +550,7 @@ export default function AdminPedidos() {
 
                             <button
                               onClick={() => printOrderReceipt(order)}
-                              className="p-1.5 rounded-lg border border-white/[0.08] text-white/40 hover:text-white hover:border-white/20 transition-all cursor-pointer flex items-center justify-center flex-shrink-0"
+                              className="p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer flex items-center justify-center flex-shrink-0"
                               title="Imprimir cupom com QR Code GPS"
                             >
                               <Printer size={12} />
@@ -577,17 +571,17 @@ export default function AdminPedidos() {
                                 <button
                                   onClick={() => updateStatus(order.id, meta.next!, { autoschedule: meta.next === "preparing" })}
                                   disabled={updating === order.id}
-                                  className="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] text-white text-[10px] font-bold transition-all disabled:opacity-50"
+                                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-900 text-[10px] font-bold transition-all disabled:opacity-50"
                                 >
                                   {updating === order.id ? "..." : meta.nextLabel}
                                 </button>
                               ) : (
-                                <div className="w-full text-white/40 text-[10px]">{meta.label}</div>
+                                <div className="w-full text-slate-600 text-[10px]">{meta.label}</div>
                               )}
                             </div>
                             <button
                               onClick={() => deleteOrder(order.id)}
-                              className="p-1.5 rounded-lg border border-red-500/20 text-red-400/60 hover:text-red-400 hover:border-red-500/40 transition-all cursor-pointer flex-shrink-0"
+                              className="p-1.5 rounded-lg border border-red-300 text-red-700 hover:text-red-700 hover:border-red-500/40 transition-all cursor-pointer flex-shrink-0"
                               title="Excluir pedido"
                             >
                               <Trash2 size={12} />
@@ -604,62 +598,62 @@ export default function AdminPedidos() {
         </div>
       ) : (
         /* Visualização em Tabela */
-        <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
+        <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid #CBD5E1", background: "#FFFFFF" }}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr style={{ background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+                <tr style={{ background: "#FFFFFF", borderBottom: "1px solid #CBD5E1" }}>
                   {["#", "Cliente", "Telefone", "Total", "Pagamento", "Status", "Hora", "Ações"].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-white/30 text-[10px] font-black uppercase tracking-wider">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-slate-500 text-[10px] font-black uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={8} className="text-center text-white/25 py-12 text-sm">Carregando...</td></tr>
+                  <tr><td colSpan={8} className="text-center text-slate-500 py-12 text-sm">Carregando...</td></tr>
                 ) : filtered.length === 0 ? (
-                  <tr><td colSpan={8} className="text-center text-white/25 py-12 text-sm">Nenhum pedido encontrado</td></tr>
+                  <tr><td colSpan={8} className="text-center text-slate-500 py-12 text-sm">Nenhum pedido encontrado</td></tr>
                 ) : filtered.map((order) => {
                   const meta = STATUS_META[order.status] ?? STATUS_META.pending;
                   return (
                     <tr
                       key={order.id}
-                      className="border-b last:border-0 hover:bg-white/[0.025] transition-colors"
-                      style={{ borderColor: "rgba(255,255,255,0.04)" }}
+                      className="border-b last:border-0 hover:bg-slate-50 transition-colors"
+                      style={{ borderColor: "#E2E8F0" }}
                     >
-                      <td className="px-4 py-3 text-white/40 text-xs font-mono">#{order.id}</td>
-                      <td className="px-4 py-3 text-white font-semibold">{order.customer_name}</td>
+                      <td className="px-4 py-3 text-slate-600 text-xs font-mono">#{order.id}</td>
+                      <td className="px-4 py-3 text-slate-900 font-semibold">{order.customer_name}</td>
                       <td className="px-4 py-3">
                         <a href={`https://wa.me/55${order.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer"
-                          className="text-green-400 text-xs font-medium hover:underline">
+                          className="text-emerald-700 text-xs font-medium hover:underline">
                           {order.customer_phone}
                         </a>
                       </td>
-                      <td className="px-4 py-3 text-white font-black">R$ {Number(order.total).toFixed(2)}</td>
-                      <td className="px-4 py-3 text-white/50 text-xs">{order.payment_method}</td>
+                      <td className="px-4 py-3 text-slate-900 font-black">R$ {Number(order.total).toFixed(2)}</td>
+                      <td className="px-4 py-3 text-slate-600 text-xs">{order.payment_method}</td>
                       <td className="px-4 py-3">
                         <div>
                           <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${meta.color}`}>{meta.label}</span>
                           {formatRemaining(order.id) && (
-                            <div className="text-white/40 text-[10px] mt-1">{formatRemaining(order.id)}</div>
+                            <div className="text-slate-600 text-[10px] mt-1">{formatRemaining(order.id)}</div>
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-white/30 text-xs">
+                      <td className="px-4 py-3 text-slate-500 text-xs">
                         {new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => setSelected(order)}
-                            className="p-1.5 rounded-lg border border-white/[0.08] text-white/40 hover:text-white hover:border-white/20 transition-all cursor-pointer"
+                            className="p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
                             title="Ver detalhes"
                           >
                             <Eye size={13} />
                           </button>
                           <button
                             onClick={() => printOrderReceipt(order)}
-                            className="p-1.5 rounded-lg border border-white/[0.08] text-white/40 hover:text-white hover:border-white/20 transition-all cursor-pointer"
+                            className="p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
                             title="Imprimir cupom com QR Code GPS"
                           >
                             <Printer size={13} />
@@ -676,14 +670,14 @@ export default function AdminPedidos() {
                           {order.status !== "cancelled" && order.status !== "delivered" && (
                             <button
                               onClick={() => cancelOrder(order.id)}
-                              className="p-1.5 rounded-lg border border-red-500/20 text-red-400/60 hover:text-red-400 hover:border-red-500/40 transition-all cursor-pointer"
+                              className="p-1.5 rounded-lg border border-red-300 text-red-700 hover:text-red-700 hover:border-red-500/40 transition-all cursor-pointer"
                             >
                               <X size={13} />
                             </button>
                           )}
                           <button
                             onClick={() => deleteOrder(order.id)}
-                            className="p-1.5 rounded-lg border border-red-500/20 text-red-400/60 hover:text-red-400 hover:border-red-500/40 transition-all cursor-pointer"
+                            className="p-1.5 rounded-lg border border-red-300 text-red-700 hover:text-red-700 hover:border-red-500/40 transition-all cursor-pointer"
                             title="Excluir pedido"
                           >
                             <Trash2 size={13} />
@@ -701,18 +695,18 @@ export default function AdminPedidos() {
 
       {/* ── Modal de detalhes ── */}
       {selected && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSelected(null)}>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSelected(null)}>
           <div
             className="w-full max-w-md rounded-2xl p-6 space-y-4 relative max-h-[90vh] overflow-y-auto"
-            style={{ background: "#161616", border: "1px solid rgba(255,255,255,0.08)" }}
+            style={{ background: "#FFFFFF", border: "1px solid #CBD5E1" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button onClick={() => setSelected(null)} className="absolute top-4 right-4 text-white/30 hover:text-white cursor-pointer">
+            <button onClick={() => setSelected(null)} className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 cursor-pointer">
               <X size={18} />
             </button>
 
             <div className="flex items-center justify-between pr-6">
-              <h2 className="text-white font-black text-base">Pedido #{selected.id}</h2>
+              <h2 className="text-slate-900 font-black text-base">Pedido #{selected.id}</h2>
               <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${STATUS_META[selected.status]?.color}`}>
                 {STATUS_META[selected.status]?.label}
               </span>
@@ -733,23 +727,23 @@ export default function AdminPedidos() {
               if (!mapsUrl) return null;
 
               return (
-                <div className="p-3 rounded-xl bg-orange-500/10 border border-orange-500/20 space-y-2.5">
+                <div className="p-3 rounded-xl bg-orange-50 border border-orange-300 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold text-orange-700 uppercase tracking-wider flex items-center gap-1.5">
                       <MapPin size={12} /> Localização GPS (Google Maps)
                     </span>
                     <a
                       href={mapsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[11px] font-black text-orange-400 hover:text-orange-300 underline flex items-center gap-1"
+                      className="text-[11px] font-black text-orange-700 hover:text-orange-700 underline flex items-center gap-1"
                     >
                       <span>Abrir no Maps</span>
                       <ExternalLink size={11} />
                     </a>
                   </div>
 
-                  <div className="text-[10px] font-mono text-white/80 bg-black/40 p-2 rounded-lg break-all border border-white/5 select-all">
+                  <div className="text-[10px] font-mono text-slate-700 bg-slate-100 p-2 rounded-lg break-all border border-slate-200 select-all">
                     {mapsUrl}
                   </div>
 
@@ -769,32 +763,32 @@ export default function AdminPedidos() {
             <button
               type="button"
               onClick={() => printOrderReceipt(selected)}
-              className="w-full py-2.5 px-3 rounded-xl bg-orange-600/20 hover:bg-orange-600/30 border border-orange-500/40 text-orange-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="w-full py-2.5 px-3 rounded-xl bg-orange-600/20 hover:bg-orange-600/30 border border-orange-300 text-orange-700 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <Printer size={14} />
               <span>Imprimir Cupom com QR Code GPS</span>
             </button>
 
-            <div className="border-t border-white/[0.07] pt-3">
-              <p className="text-white/40 text-[10px] font-bold uppercase tracking-wider mb-2">Itens</p>
+            <div className="border-t border-slate-300 pt-3">
+              <p className="text-slate-600 text-[10px] font-bold uppercase tracking-wider mb-2">Itens</p>
               <div className="space-y-1.5">
                 {(selected.items ?? []).map((item, i) => (
                   <div key={i} className="flex items-center justify-between text-sm">
-                    <span className="text-white/70">{item.quantity}× {item.name}{item.size ? ` (${item.size})` : ""}</span>
-                    <span className="text-white font-semibold">R$ {(item.price * item.quantity).toFixed(2)}</span>
+                    <span className="text-slate-700">{item.quantity}× {item.name}{item.size ? ` (${item.size})` : ""}</span>
+                    <span className="text-slate-900 font-semibold">R$ {(item.price * item.quantity).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-white/[0.07]">
-              <span className="text-white/40 text-xs font-bold uppercase">Total</span>
-              <span className="text-white font-black text-lg">R$ {Number(selected.total).toFixed(2)}</span>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-300">
+              <span className="text-slate-600 text-xs font-bold uppercase">Total</span>
+              <span className="text-slate-900 font-black text-lg">R$ {Number(selected.total).toFixed(2)}</span>
             </div>
 
             {/* Alterar status do pedido */}
-            <div className="border-t border-white/[0.07] pt-3.5 space-y-1.5">
-              <label className="text-white/40 text-[10px] font-bold uppercase tracking-wider block">Status do Pedido</label>
+            <div className="border-t border-slate-300 pt-3.5 space-y-1.5">
+              <label className="text-slate-600 text-[10px] font-bold uppercase tracking-wider block">Status do Pedido</label>
               {(() => {
                 const meta = STATUS_META[selected.status] ?? STATUS_META.pending;
                 if (STAGE_DURATIONS[selected.status]) {
@@ -818,16 +812,16 @@ export default function AdminPedidos() {
                     {updating === selected.id ? "..." : meta.nextLabel}
                   </button>
                 ) : (
-                  <div className="text-white/40">{meta.label}</div>
+                  <div className="text-slate-600">{meta.label}</div>
                 );
               })()}
               {formatRemaining(selected.id) && (
-                <div className="text-white/40 text-sm mt-2">Tempo restante: {formatRemaining(selected.id)}</div>
+                <div className="text-slate-600 text-sm mt-2">Tempo restante: {formatRemaining(selected.id)}</div>
               )}
               <div className="pt-3">
                 <button
                   onClick={() => deleteOrder(selected.id)}
-                  className="w-full px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 font-bold hover:bg-red-500/20 transition-colors"
+                  className="w-full px-3 py-2 rounded-lg bg-red-50 border border-red-300 text-red-700 font-bold hover:bg-red-50 transition-colors"
                 >
                   Excluir pedido
                 </button>
@@ -842,8 +836,8 @@ export default function AdminPedidos() {
 
 function InfoRow({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
-    <div className="flex items-start gap-2.5 text-white/60">
-      <span className="text-white/25 mt-0.5 flex-shrink-0">{icon}</span>
+    <div className="flex items-start gap-2.5 text-slate-600">
+      <span className="text-slate-500 mt-0.5 flex-shrink-0">{icon}</span>
       <span className="text-sm">{label}</span>
     </div>
   );

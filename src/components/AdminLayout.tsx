@@ -51,19 +51,19 @@ function SidebarNavContent({
   return (
     <>
       {/* Logo NUVORA Food (exclusivo do Painel Admin) */}
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-white/[0.06]">
-        <div className="w-11 h-11 rounded-xl bg-[#050814] p-0.5 flex items-center justify-center flex-shrink-0 shadow-md shadow-sky-950/40 border border-sky-400/40 overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-200">
+        <div className="w-11 h-11 rounded-xl bg-[#050814] p-0.5 flex items-center justify-center flex-shrink-0 shadow-sm border border-sky-500/40 overflow-hidden">
           <img src="/nuvora-food-logo.jpg" alt="NUVORA Food" className="w-full h-full object-cover rounded-[10px]" />
         </div>
         <div className="min-w-0">
           <div className="leading-none">
-            <span className="text-white font-black text-sm tracking-tight">NUVORA</span>
-            <span className="text-sky-400 font-black text-sm tracking-tight ml-1">Food</span>
+            <span className="text-slate-900 font-black text-sm tracking-tight">NUVORA</span>
+            <span className="text-sky-600 font-black text-sm tracking-tight ml-1">Food</span>
           </div>
-          <div className="text-[#FFB703] text-[9px] font-black tracking-[0.18em] uppercase leading-none mt-1">
+          <div className="text-amber-600 text-[9px] font-black tracking-[0.18em] uppercase leading-none mt-1">
             Painel Admin
           </div>
-          <div className="text-white/50 text-[10px] font-semibold truncate mt-1" title={brandName}>
+          <div className="text-slate-600 text-[10px] font-semibold truncate mt-1" title={brandName}>
             {brandName}
           </div>
         </div>
@@ -82,14 +82,14 @@ function SidebarNavContent({
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 group ${
                   isActive
-                    ? "bg-primary text-white shadow-lg shadow-orange-950/40"
-                    : "text-white/50 hover:text-white hover:bg-white/[0.07]"
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/70"
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={17} className={isActive ? "text-white" : "text-white/40 group-hover:text-white/70"} />
+                  <Icon size={17} className={isActive ? "text-white" : "text-slate-500 group-hover:text-slate-800"} />
                   {label}
                 </>
               )}
@@ -99,19 +99,19 @@ function SidebarNavContent({
       </nav>
 
       {/* Link Loja Pública + Logout */}
-      <div className="px-3 py-4 border-t border-white/[0.06] space-y-1">
+      <div className="px-3 py-4 border-t border-slate-200 space-y-1">
         <a
           href={publicPath}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-xs font-bold text-emerald-400 hover:bg-emerald-500/10 transition-all duration-200"
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-all duration-200"
         >
           <ExternalLink size={16} />
           Ver Loja Ao Vivo
         </a>
         <button
           onClick={onLogout}
-          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-semibold text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 cursor-pointer"
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:text-red-700 hover:bg-red-50 transition-all duration-200 cursor-pointer"
         >
           <LogOut size={17} />
           Sair
@@ -178,10 +178,10 @@ export default function AdminLayout({ children }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] flex font-sans-montserrat">
+    <div className="min-h-screen bg-slate-100 text-slate-900 flex font-sans-montserrat">
 
       {/* ── Sidebar Desktop ── */}
-      <aside className="hidden md:flex flex-col w-56 bg-[#141414] border-r border-white/[0.05] flex-shrink-0 fixed top-0 left-0 h-full z-30">
+      <aside className="hidden md:flex flex-col w-56 bg-slate-50 border-r border-slate-200 flex-shrink-0 fixed top-0 left-0 h-full z-30">
         <SidebarNavContent
           onNavigate={() => setSidebarOpen(false)}
           onLogout={logout}
@@ -194,20 +194,20 @@ export default function AdminLayout({ children }: Props) {
       {/* ── Mobile overlay ── */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/70 z-40 md:hidden backdrop-blur-sm"
+          className="fixed inset-0 bg-slate-900/40 z-40 md:hidden backdrop-blur-sm"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* ── Sidebar Mobile ── */}
       <aside
-        className={`fixed top-0 left-0 h-full w-56 bg-[#141414] border-r border-white/[0.05] z-50 flex flex-col transition-transform duration-300 md:hidden ${
+        className={`fixed top-0 left-0 h-full w-56 bg-slate-50 border-r border-slate-200 shadow-xl z-50 flex flex-col transition-transform duration-300 md:hidden ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <button
           onClick={() => setSidebarOpen(false)}
-          className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
         >
           <X size={18} />
         </button>
@@ -224,18 +224,18 @@ export default function AdminLayout({ children }: Props) {
       <div className="flex-1 min-w-0 flex flex-col md:ml-56 min-h-screen overflow-x-hidden">
 
         {/* Top bar mobile */}
-        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-[#141414] border-b border-white/[0.05] sticky top-0 z-20">
+        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-200 sticky top-0 z-20">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="text-white/60 hover:text-white transition-colors cursor-pointer"
+            className="text-slate-700 hover:text-slate-900 transition-colors cursor-pointer"
           >
             <Menu size={20} />
           </button>
           <div className="flex items-center gap-2 min-w-0">
-            <img src="/nuvora-food-logo.jpg" alt="NUVORA Food" className="w-7 h-7 object-cover rounded-md bg-[#050814] border border-sky-400/40 shrink-0" />
-            <span className="text-white font-black text-sm">NUVORA</span>
-            <span className="text-sky-400 font-black text-sm">Food</span>
-            <span className="text-white/40 text-xs truncate max-w-[120px]">• {brandName}</span>
+            <img src="/nuvora-food-logo.jpg" alt="NUVORA Food" className="w-7 h-7 object-cover rounded-md bg-[#050814] border border-sky-500/40 shrink-0" />
+            <span className="text-slate-900 font-black text-sm">NUVORA</span>
+            <span className="text-sky-600 font-black text-sm">Food</span>
+            <span className="text-slate-600 text-xs truncate max-w-[120px]">• {brandName}</span>
           </div>
           <div className="w-5" />
         </header>

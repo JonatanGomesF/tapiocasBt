@@ -154,9 +154,9 @@ export default function ProtectedRoute({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090909] flex flex-col items-center justify-center font-sans-montserrat">
+      <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center font-sans-montserrat">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-orange-950/30">
+          <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shadow-sm">
             <svg className="w-7 h-7 text-white animate-spin" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path
@@ -166,7 +166,7 @@ export default function ProtectedRoute({
               />
             </svg>
           </div>
-          <span className="text-white/40 text-[10px] font-bold tracking-[0.2em] uppercase">
+          <span className="text-slate-600 text-[10px] font-bold tracking-[0.2em] uppercase">
             Verificando Acesso...
           </span>
         </div>

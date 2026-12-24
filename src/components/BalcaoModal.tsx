@@ -676,31 +676,29 @@ export default function BalcaoModal({
         onClick={(e) => e.stopPropagation()}
         className={
           embedded
-            ? "w-full h-[100dvh] flex flex-col bg-[#121212] overflow-hidden font-sans"
-            : "w-full h-[100dvh] sm:max-w-7xl sm:h-[94vh] flex flex-col rounded-none sm:rounded-3xl bg-[#121212] border-0 sm:border sm:border-orange-500/30 shadow-2xl overflow-hidden font-sans"
+            ? "w-full h-[100dvh] flex flex-col bg-slate-50 overflow-hidden font-sans"
+            : "w-full h-[100dvh] sm:max-w-7xl sm:h-[94vh] flex flex-col rounded-none sm:rounded-3xl bg-slate-50 border-0 sm:border sm:border-orange-300 shadow-sm overflow-hidden font-sans"
         }
       >
         {/* ── Top Header (no celular, oculta quando uma comanda está aberta para dar máximo espaço) ── */}
         <div
-          className={`items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-white/[0.08] bg-[#191919] flex-shrink-0 ${
-            selectedComanda ? "hidden lg:flex" : "flex"
-          }`}
+          className={`items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-300 bg-white shadow-sm flex-shrink-0 ${ selectedComanda ? "hidden lg:flex" : "flex" }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-950/40 flex-shrink-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-lg shadow-sm flex-shrink-0">
               <Store size={22} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-white font-black text-base sm:text-xl tracking-tight truncate">
+                <h2 className="text-slate-900 font-black text-base sm:text-xl tracking-tight truncate">
                   {isWaiter ? "Atendimento — Comandas" : "Comandas — Balcão"}
                 </h2>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   Tempo Real
                 </span>
               </div>
-              <p className="text-white/45 text-[11px] sm:text-xs truncate">
+              <p className="text-slate-600 text-[11px] sm:text-xs truncate">
                 {isWaiter && staffLabel
                   ? `${formatActorName(staffLabel)} • ${openComandas.length} comanda(s) aberta(s)`
                   : `${openComandas.length} aberta(s) • Venda entra no financeiro só ao fechar conta`}
@@ -714,7 +712,7 @@ export default function BalcaoModal({
                 type="button"
                 onClick={onOpenCadastrarProdutoBalcao}
                 title="Cadastrar Produto de Balcão"
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-bold text-xs transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-500/25 border border-amber-300 text-amber-700 font-bold text-xs transition-all cursor-pointer"
               >
                 <Plus size={15} />
                 <span className="hidden md:inline">Produto Balcão</span>
@@ -728,7 +726,7 @@ export default function BalcaoModal({
                 if (selectedComandaId) loadSelectedDetails(selectedComandaId, false);
               }}
               title="Sincronizar agora"
-              className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white/70 hover:text-white transition-all cursor-pointer"
+              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-all cursor-pointer"
             >
               <RefreshCw size={17} className={loadingComandas ? "animate-spin" : ""} />
             </button>
@@ -738,7 +736,7 @@ export default function BalcaoModal({
                 type="button"
                 onClick={onLogout}
                 title="Sair da conta"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-500/25 border border-rose-300 text-rose-700 font-bold text-xs transition-all cursor-pointer"
               >
                 <LogOut size={15} />
                 <span>Sair</span>
@@ -748,7 +746,7 @@ export default function BalcaoModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar janela"
-                className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white/60 hover:text-white transition-all cursor-pointer"
+                className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -759,11 +757,7 @@ export default function BalcaoModal({
         {/* ── Inline Toast Feedback ── */}
         {inlineToast && (
           <div
-            className={`px-4 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2 border-b flex-shrink-0 ${
-              inlineToast.type === "success"
-                ? "bg-emerald-500/20 border-emerald-500/30 text-emerald-300"
-                : "bg-rose-500/20 border-rose-500/30 text-rose-300"
-            }`}
+            className={`px-4 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2 border-b flex-shrink-0 ${ inlineToast.type === "success" ? "bg-emerald-50 border-emerald-300 text-emerald-700" : "bg-rose-50 border-rose-300 text-rose-700" }`}
           >
             <div className="flex items-center gap-2">
               {inlineToast.type === "success" ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -772,7 +766,7 @@ export default function BalcaoModal({
             <button
               type="button"
               onClick={() => setInlineToast(null)}
-              className="text-white/60 hover:text-white p-1"
+              className="text-slate-600 hover:text-slate-900 p-1"
             >
               <X size={14} />
             </button>
@@ -781,9 +775,9 @@ export default function BalcaoModal({
 
         {/* ── Banner de Conta Fechada Recente ── */}
         {closedOrderBanner && (
-          <div className="px-4 sm:px-6 py-3 bg-emerald-500/15 border-b border-emerald-500/30 text-emerald-200 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+          <div className="px-4 sm:px-6 py-3 bg-emerald-50 border-b border-emerald-300 text-emerald-200 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
             <div className="flex items-center gap-2">
-              <CheckCircle2 size={18} className="text-emerald-400 flex-shrink-0" />
+              <CheckCircle2 size={18} className="text-emerald-700 flex-shrink-0" />
               <span>
                 Comanda <strong>{closedOrderBanner.label}</strong> ({closedOrderBanner.comandaCode}) fechada!{" "}
                 {!isWaiter && (
@@ -797,14 +791,14 @@ export default function BalcaoModal({
               <button
                 type="button"
                 onClick={() => printOrderReceipt(closedOrderBanner.order)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold cursor-pointer"
               >
                 <Printer size={14} /> Imprimir Cupom
               </button>
               <button
                 type="button"
                 onClick={() => setClosedOrderBanner(null)}
-                className="text-white/60 hover:text-white text-xs underline px-1 cursor-pointer"
+                className="text-slate-600 hover:text-slate-900 text-xs underline px-1 cursor-pointer"
               >
                 Fechar aviso
               </button>
@@ -815,17 +809,17 @@ export default function BalcaoModal({
         {/* ── Schema Missing Alert (caso migration SQL ainda não tenha sido aplicada) ── */}
         {schemaMissing ? (
           <div className="flex-1 flex items-center justify-center p-6 overflow-y-auto">
-            <div className="max-w-lg w-full rounded-3xl bg-[#1a1a1a] border border-amber-500/40 p-6 space-y-4 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+            <div className="max-w-lg w-full rounded-3xl bg-white shadow-sm border border-amber-300 p-6 space-y-4 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-300 text-amber-700 flex items-center justify-center mx-auto">
                 <AlertCircle size={28} />
               </div>
-              <h3 className="text-white font-black text-lg">
+              <h3 className="text-slate-900 font-black text-lg">
                 Tabelas de Comandas ainda não criadas no Supabase
               </h3>
-              <p className="text-white/60 text-sm leading-relaxed">
+              <p className="text-slate-600 text-sm leading-relaxed">
                 Para habilitar comandas abertas em tempo real entre todos os celulares dos garçons,
                 execute a <strong>Seção 14</strong> do arquivo{" "}
-                <code className="px-1.5 py-0.5 rounded bg-white/10 text-amber-300 text-xs">
+                <code className="px-1.5 py-0.5 rounded bg-slate-100 text-amber-700 text-xs">
                   supabase/migration.sql
                 </code>{" "}
                 no <strong>SQL Editor</strong> do seu projeto Supabase.
@@ -846,16 +840,14 @@ export default function BalcaoModal({
                 LISTA DE COMANDAS (Mobile: visível quando nenhuma está selecionada | Desktop: 5 cols)
                ══════════════════════════════════════════════════════════════ */}
             <div
-              className={`lg:col-span-5 flex-1 min-h-0 flex-col border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#141414] overflow-hidden ${
-                selectedComandaId ? "hidden lg:flex" : "flex"
-              }`}
+              className={`lg:col-span-5 flex-1 min-h-0 flex-col border-b lg:border-b-0 lg:border-r border-slate-300 bg-white shadow-sm overflow-hidden ${ selectedComandaId ? "hidden lg:flex" : "flex" }`}
             >
               {/* Form: Abrir Nova Comanda (Texto Livre) */}
               <form
                 onSubmit={handleOpenNewComanda}
-                className="p-3.5 sm:p-4 border-b border-white/[0.08] bg-[#181818] space-y-2 flex-shrink-0"
+                className="p-3.5 sm:p-4 border-b border-slate-300 bg-slate-50 space-y-2 flex-shrink-0"
               >
-                <label className="text-[11px] font-black uppercase tracking-wider text-amber-400 block">
+                <label className="text-[11px] font-black uppercase tracking-wider text-amber-700 block">
                   Abrir Nova Comanda
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -865,12 +857,12 @@ export default function BalcaoModal({
                     onChange={(e) => setNewLabel(e.target.value)}
                     placeholder="Ex: Mesa 01, Varanda, João, Família Silva..."
                     maxLength={80}
-                    className="flex-1 min-h-[46px] bg-[#101010] border border-white/[0.12] focus:border-orange-500 rounded-2xl px-3.5 py-2.5 text-white text-sm sm:text-base font-bold outline-none placeholder:text-white/30"
+                    className="flex-1 min-h-[46px] bg-white border border-slate-400 focus:border-orange-500 rounded-2xl px-3.5 py-2.5 text-slate-900 text-sm sm:text-base font-bold outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                   />
                   <button
                     type="submit"
                     disabled={openingComanda || !newLabel.trim()}
-                    className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.98] text-white font-black text-sm shadow-lg shadow-orange-950/40 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 flex-shrink-0"
+                    className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.98] text-white font-black text-sm shadow-lg shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 flex-shrink-0"
                   >
                     <Plus size={18} />
                     <span>{openingComanda ? "Abrindo..." : "Abrir Comanda"}</span>
@@ -879,23 +871,17 @@ export default function BalcaoModal({
               </form>
 
               {/* Tabs Abertas / Fechadas + Busca */}
-              <div className="p-3.5 border-b border-white/[0.06] bg-[#151515] space-y-2.5 flex-shrink-0">
+              <div className="p-3.5 border-b border-slate-200 bg-white shadow-sm space-y-2.5 flex-shrink-0">
                 {!isWaiter ? (
-                  <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#0e0e0e] border border-white/[0.06]">
+                  <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-50 border border-slate-200">
                     <button
                       type="button"
                       onClick={() => setActiveTab("open")}
-                      className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                        activeTab === "open"
-                          ? "bg-amber-500 text-stone-950 shadow-md"
-                          : "text-white/55 hover:text-white"
-                      }`}
+                      className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${ activeTab === "open" ? "bg-amber-500 text-stone-950 shadow-md" : "text-slate-600 hover:text-slate-900" }`}
                     >
                       <span>Abertas</span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-black ${
-                          activeTab === "open" ? "bg-black/20 text-stone-950" : "bg-white/10 text-white"
-                        }`}
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-black ${ activeTab === "open" ? "bg-slate-100 text-stone-950" : "bg-slate-100 text-slate-900" }`}
                       >
                         {openComandas.length}
                       </span>
@@ -904,17 +890,11 @@ export default function BalcaoModal({
                     <button
                       type="button"
                       onClick={() => setActiveTab("closed")}
-                      className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                        activeTab === "closed"
-                          ? "bg-emerald-500 text-stone-950 shadow-md"
-                          : "text-white/55 hover:text-white"
-                      }`}
+                      className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${ activeTab === "closed" ? "bg-emerald-500 text-stone-950 shadow-md" : "text-slate-600 hover:text-slate-900" }`}
                     >
                       <span>Fechadas</span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-black ${
-                          activeTab === "closed" ? "bg-black/20 text-stone-950" : "bg-white/10 text-white"
-                        }`}
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-black ${ activeTab === "closed" ? "bg-slate-100 text-stone-950" : "bg-slate-100 text-slate-900" }`}
                       >
                         {closedComandas.length}
                       </span>
@@ -922,29 +902,29 @@ export default function BalcaoModal({
                   </div>
                 ) : (
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-black uppercase tracking-wider text-white/60">
+                    <span className="text-xs font-black uppercase tracking-wider text-slate-600">
                       Comandas Abertas
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-50 text-amber-700 border border-amber-300">
                       {openComandas.length}
                     </span>
                   </div>
                 )}
 
                 <div className="relative">
-                  <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/35" />
+                  <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
                     type="text"
                     value={searchComandas}
                     onChange={(e) => setSearchComandas(e.target.value)}
                     placeholder="Buscar por identificação ou código..."
-                    className="w-full bg-[#1d1d1d] border border-white/[0.08] focus:border-orange-500 rounded-xl pl-10 pr-8 py-2.5 text-white text-xs sm:text-sm outline-none placeholder:text-white/30"
+                    className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl pl-10 pr-8 py-2.5 text-slate-900 text-xs sm:text-sm outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                   />
                   {searchComandas && (
                     <button
                       type="button"
                       onClick={() => setSearchComandas("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-900"
                     >
                       <X size={14} />
                     </button>
@@ -955,18 +935,18 @@ export default function BalcaoModal({
               {/* Lista de Cards das Comandas */}
               <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2.5">
                 {loadingComandas && comandas.length === 0 ? (
-                  <div className="py-12 text-center text-white/40 text-sm">
+                  <div className="py-12 text-center text-slate-600 text-sm">
                     Carregando comandas...
                   </div>
                 ) : visibleComandas.length === 0 ? (
-                  <div className="p-8 text-center rounded-2xl bg-white/[0.02] border border-dashed border-white/[0.08] space-y-2">
-                    <Receipt size={32} className="mx-auto text-white/20" />
-                    <p className="text-white/65 font-bold text-sm">
+                  <div className="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 space-y-2">
+                    <Receipt size={32} className="mx-auto text-slate-500" />
+                    <p className="text-slate-700 font-bold text-sm">
                       {activeTab === "open"
                         ? "Nenhuma comanda aberta no momento"
                         : "Nenhuma comanda fechada encontrada"}
                     </p>
-                    <p className="text-white/35 text-xs">
+                    <p className="text-slate-500 text-xs">
                       {activeTab === "open"
                         ? "Digite a identificação acima (Mesa, Cliente ou Local) e toque em Abrir Comanda."
                         : "As comandas fechadas aparecerão aqui com o histórico completo."}
@@ -982,19 +962,15 @@ export default function BalcaoModal({
                         key={cmd.id}
                         type="button"
                         onClick={() => setSelectedComandaId(cmd.id)}
-                        className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer active:scale-[0.99] space-y-2.5 ${
-                          isSelected
-                            ? "bg-orange-500/[0.12] border-orange-500 shadow-lg shadow-orange-950/20"
-                            : "bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06] hover:border-white/[0.15]"
-                        }`}
+                        className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer active:scale-[0.99] space-y-2.5 ${ isSelected ? "bg-orange-500/[0.12] border-orange-500 shadow-lg shadow-sm" : "bg-slate-50 border-slate-300 hover:bg-slate-100 hover:border-slate-400]" }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="text-white font-black text-base sm:text-lg leading-tight truncate">
+                            <div className="text-slate-900 font-black text-base sm:text-lg leading-tight truncate">
                               {cmd.label}
                             </div>
-                            <div className="flex items-center gap-2 mt-1 flex-wrap text-[11px] text-white/45">
-                              <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-white/[0.07] text-white/75">
+                            <div className="flex items-center gap-2 mt-1 flex-wrap text-[11px] text-slate-600">
+                              <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
                                 {cmd.code}
                               </span>
                               <span className="inline-flex items-center gap-1">
@@ -1005,29 +981,25 @@ export default function BalcaoModal({
                           </div>
 
                           <span
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-black uppercase flex-shrink-0 border ${
-                              isOpenCmd
-                                ? "bg-amber-500/15 text-amber-300 border-amber-500/35"
-                                : "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
-                            }`}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-black uppercase flex-shrink-0 border ${ isOpenCmd ? "bg-amber-50 text-amber-700 border-amber-500/35" : "bg-emerald-50 text-emerald-700 border-emerald-300" }`}
                           >
                             {isOpenCmd ? "Aberta" : "Fechada"}
                           </span>
                         </div>
 
-                        <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 text-xs text-white/55">
-                            <span className="font-bold text-white/80">
+                        <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-xs text-slate-600">
+                            <span className="font-bold text-slate-700">
                               {cmd.items_count} {cmd.items_count === 1 ? "item" : "itens"}
                             </span>
                             {cmd.opened_by && (
-                              <span className="text-white/35 truncate max-w-[130px]">
+                              <span className="text-slate-500 truncate max-w-[130px]">
                                 • {formatActorName(cmd.opened_by)}
                               </span>
                             )}
                           </div>
 
-                          <span className="text-emerald-400 font-black text-lg leading-none">
+                          <span className="text-emerald-700 font-black text-lg leading-none">
                             R$ {Number(cmd.total_amount || 0).toFixed(2)}
                           </span>
                         </div>
@@ -1042,20 +1014,18 @@ export default function BalcaoModal({
                 DETALHE DA COMANDA SELECIONADA (Mobile: visível ao selecionar | Desktop: 7 cols)
                ══════════════════════════════════════════════════════════════ */}
             <div
-              className={`lg:col-span-7 flex-1 min-h-0 flex-col bg-[#111111] overflow-hidden ${
-                selectedComandaId ? "flex" : "hidden lg:flex"
-              }`}
+              className={`lg:col-span-7 flex-1 min-h-0 flex-col bg-slate-50 overflow-hidden ${ selectedComandaId ? "flex" : "hidden lg:flex" }`}
             >
               {!selectedComanda ? (
                 <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-3">
-                  <div className="w-16 h-16 rounded-3xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-white/25">
+                  <div className="w-16 h-16 rounded-3xl bg-slate-50 border border-slate-300 flex items-center justify-center text-slate-500">
                     <Receipt size={32} />
                   </div>
                   <div className="space-y-1 max-w-sm">
-                    <h3 className="text-white/85 font-black text-lg">
+                    <h3 className="text-slate-700 font-black text-lg">
                       Selecione ou abra uma comanda
                     </h3>
-                    <p className="text-white/40 text-xs sm:text-sm">
+                    <p className="text-slate-600 text-xs sm:text-sm">
                       Escolha uma comanda aberta ao lado para lançar produtos, ajustar quantidades ou fechar a conta.
                     </p>
                   </div>
@@ -1063,12 +1033,12 @@ export default function BalcaoModal({
               ) : (
                 <>
                   {/* Header da Comanda Selecionada */}
-                  <div className="px-3.5 sm:px-6 py-3 border-b border-white/[0.08] bg-[#181818] space-y-2 flex-shrink-0">
+                  <div className="px-3.5 sm:px-6 py-3 border-b border-slate-300 bg-slate-50 space-y-2 flex-shrink-0">
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setSelectedComandaId(null)}
-                        className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white font-bold text-xs cursor-pointer"
+                        className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-xs cursor-pointer"
                       >
                         <ArrowLeft size={15} />
                         <span>Voltar</span>
@@ -1080,18 +1050,14 @@ export default function BalcaoModal({
                             type="button"
                             disabled={deletingEmptyId === selectedComanda.id}
                             onClick={() => handleDeleteEmpty(selectedComanda)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-500/25 border border-rose-300 text-rose-700 text-xs font-bold cursor-pointer"
                           >
                             <Trash2 size={13} />
                             <span>Cancelar</span>
                           </button>
                         )}
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-black uppercase border ${
-                            selectedComanda.status === "open"
-                              ? "bg-amber-500/15 text-amber-300 border-amber-500/35"
-                              : "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
-                          }`}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-black uppercase border ${ selectedComanda.status === "open" ? "bg-amber-50 text-amber-700 border-amber-500/35" : "bg-emerald-50 text-emerald-700 border-emerald-300" }`}
                         >
                           {selectedComanda.status === "open" ? "Aberta" : "Fechada"}
                         </span>
@@ -1102,7 +1068,7 @@ export default function BalcaoModal({
                             loadSelectedDetails(selectedComanda.id, false);
                           }}
                           title="Sincronizar"
-                          className="lg:hidden p-2 rounded-xl bg-white/[0.06] text-white/70 hover:text-white cursor-pointer"
+                          className="lg:hidden p-2 rounded-xl bg-slate-50 text-slate-700 hover:text-slate-900 cursor-pointer"
                         >
                           <RefreshCw size={15} className={loadingDetails ? "animate-spin" : ""} />
                         </button>
@@ -1111,7 +1077,7 @@ export default function BalcaoModal({
                             type="button"
                             onClick={onClose}
                             aria-label="Fechar"
-                            className="lg:hidden p-2 rounded-xl bg-white/[0.06] text-white/70 hover:text-white cursor-pointer"
+                            className="lg:hidden p-2 rounded-xl bg-slate-50 text-slate-700 hover:text-slate-900 cursor-pointer"
                           >
                             <X size={16} />
                           </button>
@@ -1121,11 +1087,11 @@ export default function BalcaoModal({
 
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="text-white font-black text-lg sm:text-2xl tracking-tight truncate">
+                        <h3 className="text-slate-900 font-black text-lg sm:text-2xl tracking-tight truncate">
                           {selectedComanda.label}
                         </h3>
-                        <div className="flex items-center gap-2 flex-wrap text-[11px] sm:text-xs text-white/45">
-                          <span className="font-mono font-bold text-white/75">{selectedComanda.code}</span>
+                        <div className="flex items-center gap-2 flex-wrap text-[11px] sm:text-xs text-slate-600">
+                          <span className="font-mono font-bold text-slate-700">{selectedComanda.code}</span>
                           <span>• {formatDateTimeShort(selectedComanda.opened_at)}</span>
                           {selectedComanda.opened_by && (
                             <span className="inline-flex items-center gap-1">
@@ -1137,19 +1103,19 @@ export default function BalcaoModal({
                       </div>
 
                       <div className="text-right flex-shrink-0">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-white/40 block">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 block">
                           Total
                         </span>
-                        <span className="text-emerald-400 font-black text-xl sm:text-2xl leading-none">
+                        <span className="text-emerald-700 font-black text-xl sm:text-2xl leading-none">
                           R$ {computedTotal.toFixed(2)}
                         </span>
                       </div>
                     </div>
 
                     {selectedComanda.status === "closed" && (
-                      <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] sm:text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-2">
+                      <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] sm:text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          <Lock size={13} className="text-emerald-400 flex-shrink-0" />
+                          <Lock size={13} className="text-emerald-700 flex-shrink-0" />
                           <span>
                             Fechada {formatDateTimeShort(selectedComanda.closed_at)} •{" "}
                             <strong>{selectedComanda.payment_method || "PIX"}</strong>
@@ -1157,7 +1123,7 @@ export default function BalcaoModal({
                           </span>
                         </div>
                         {selectedComanda.closed_by && (
-                          <span className="text-emerald-300/75">
+                          <span className="text-emerald-700/75">
                             por {formatActorName(selectedComanda.closed_by)}
                           </span>
                         )}
@@ -1171,16 +1137,16 @@ export default function BalcaoModal({
                     {selectedComanda.status === "open" && (
                       <form
                         onSubmit={handleAddProduct}
-                        className="p-3 sm:p-4 rounded-2xl bg-[#181818] border border-white/[0.08] space-y-2.5 sm:space-y-3"
+                        className="p-3 sm:p-4 rounded-2xl bg-slate-50 border border-slate-300 space-y-2.5 sm:space-y-3"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-white font-black text-xs sm:text-sm uppercase tracking-wider">
+                          <h4 className="text-slate-900 font-black text-xs sm:text-sm uppercase tracking-wider">
                             Adicionar Produto
                           </h4>
                           <button
                             type="button"
                             onClick={() => setShowObsField((v) => !v)}
-                            className="text-[11px] font-bold text-amber-400 hover:text-amber-300 cursor-pointer"
+                            className="text-[11px] font-bold text-amber-700 hover:text-amber-700 cursor-pointer"
                           >
                             {showObsField ? "Ocultar obs" : "+ Observação"}
                           </button>
@@ -1200,17 +1166,17 @@ export default function BalcaoModal({
                             value={addObs}
                             onChange={(e) => setAddObs(e.target.value)}
                             placeholder="Obs: Bem gelada, sem cebola, copo c/ gelo..."
-                            className="w-full min-h-[44px] bg-[#121212] border border-white/[0.12] focus:border-orange-500 rounded-xl px-3.5 py-2 text-white text-sm outline-none placeholder:text-white/30"
+                            className="w-full min-h-[44px] bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-3.5 py-2 text-slate-900 text-sm outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                           />
                         )}
 
                         {/* Quantidade + Botão Adicionar lado a lado */}
                         <div className="flex items-stretch gap-2">
-                          <div className="flex items-center bg-[#121212] border border-white/[0.14] rounded-2xl p-1 w-32 sm:w-36 flex-shrink-0">
+                          <div className="flex items-center bg-slate-50 border border-slate-300 rounded-2xl p-1 w-32 sm:w-36 flex-shrink-0">
                             <button
                               type="button"
                               onClick={() => setAddQty(String(Math.max(1, parsedQty - 1)))}
-                              className="w-9 h-10 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] text-white flex items-center justify-center cursor-pointer"
+                              className="w-9 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 flex items-center justify-center cursor-pointer"
                             >
                               <Minus size={16} />
                             </button>
@@ -1220,7 +1186,7 @@ export default function BalcaoModal({
                               inputMode="numeric"
                               value={addQty}
                               onChange={(e) => setAddQty(e.target.value)}
-                              className="flex-1 min-w-0 bg-transparent text-center text-white font-black text-base outline-none"
+                              className="flex-1 min-w-0 bg-transparent text-center text-slate-900 font-black text-base outline-none"
                             />
                             <button
                               type="button"
@@ -1234,7 +1200,7 @@ export default function BalcaoModal({
                           <button
                             type="submit"
                             disabled={addingItem || !selectedProduct}
-                            className="flex-1 min-h-[50px] px-3 sm:px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.99] text-white font-black text-xs sm:text-sm shadow-lg shadow-orange-950/40 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                            className="flex-1 min-h-[50px] px-3 sm:px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.99] text-white font-black text-xs sm:text-sm shadow-lg shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                           >
                             <Plus size={17} className="flex-shrink-0" />
                             <span className="truncate">
@@ -1252,20 +1218,20 @@ export default function BalcaoModal({
                     {/* Lista de Produtos Lançados */}
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-white font-black text-sm sm:text-base">
+                        <h4 className="text-slate-900 font-black text-sm sm:text-base">
                           Produtos Lançados ({computedItemsCount})
                         </h4>
                         {loadingDetails && (
-                          <span className="text-xs text-white/40">Atualizando...</span>
+                          <span className="text-xs text-slate-600">Atualizando...</span>
                         )}
                       </div>
 
                       {comandaItems.length === 0 ? (
-                        <div className="p-8 text-center rounded-2xl bg-white/[0.02] border border-dashed border-white/[0.08] space-y-1.5">
-                          <p className="text-white/60 font-bold text-sm">
+                        <div className="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 space-y-1.5">
+                          <p className="text-slate-600 font-bold text-sm">
                             Nenhum produto lançado ainda nesta comanda
                           </p>
-                          <p className="text-white/35 text-xs">
+                          <p className="text-slate-500 text-xs">
                             Use o dropdown acima para adicionar bebidas, porções ou pratos.
                           </p>
                         </div>
@@ -1279,49 +1245,49 @@ export default function BalcaoModal({
                             return (
                               <div
                                 key={item.id}
-                                className="p-3.5 sm:p-4 rounded-2xl bg-[#181818] border border-white/[0.08] space-y-2.5"
+                                className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-300 space-y-2.5"
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="min-w-0 flex-1 space-y-0.5">
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="text-white font-extrabold text-sm sm:text-base">
+                                      <span className="text-slate-900 font-extrabold text-sm sm:text-base">
                                         {item.product_name}
                                       </span>
                                       {item.product_size && (
-                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-white/70">
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
                                           {item.product_size}
                                         </span>
                                       )}
                                       {item.is_balcao_only && (
-                                        <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                        <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-300">
                                           Balcão
                                         </span>
                                       )}
                                     </div>
 
-                                    <div className="text-xs text-white/50 flex items-center gap-2 flex-wrap">
+                                    <div className="text-xs text-slate-600 flex items-center gap-2 flex-wrap">
                                       <span>
                                         {item.quantity}x R$ {Number(item.unit_price).toFixed(2)}
                                       </span>
                                       {item.added_by && (
-                                        <span className="text-white/35">
+                                        <span className="text-slate-500">
                                           • por {formatActorName(item.added_by)}
                                         </span>
                                       )}
                                     </div>
 
                                     {item.observation && (
-                                      <div className="text-xs text-amber-300/85 bg-amber-500/10 rounded-lg px-2.5 py-1 inline-block mt-1">
+                                      <div className="text-xs text-amber-300/85 bg-amber-50 rounded-lg px-2.5 py-1 inline-block mt-1">
                                         Obs: {item.observation}
                                       </div>
                                     )}
                                   </div>
 
                                   <div className="text-right flex-shrink-0">
-                                    <span className="text-[10px] uppercase font-bold text-white/40 block">
+                                    <span className="text-[10px] uppercase font-bold text-slate-600 block">
                                       Subtotal
                                     </span>
-                                    <span className="text-emerald-400 font-black text-base sm:text-lg">
+                                    <span className="text-emerald-700 font-black text-base sm:text-lg">
                                       R$ {subtotal.toFixed(2)}
                                     </span>
                                   </div>
@@ -1329,17 +1295,17 @@ export default function BalcaoModal({
 
                                 {/* Controles para corrigir quantidade ou remover (somente aberta) */}
                                 {selectedComanda.status === "open" && (
-                                  <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-1 bg-[#111111] border border-white/[0.1] rounded-xl p-1">
+                                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded-xl p-1">
                                       <button
                                         type="button"
                                         disabled={isUpdating}
                                         onClick={() => handleChangeItemQty(item, item.quantity - 1)}
-                                        className="w-9 h-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-white flex items-center justify-center cursor-pointer disabled:opacity-40"
+                                        className="w-9 h-9 rounded-lg bg-slate-50 hover:bg-slate-200 text-slate-900 flex items-center justify-center cursor-pointer disabled:opacity-40"
                                       >
                                         <Minus size={15} />
                                       </button>
-                                      <span className="w-9 text-center font-black text-white text-sm">
+                                      <span className="w-9 text-center font-black text-slate-900 text-sm">
                                         {item.quantity}
                                       </span>
                                       <button
@@ -1356,11 +1322,7 @@ export default function BalcaoModal({
                                       type="button"
                                       disabled={isUpdating}
                                       onClick={() => handleRemoveItem(item)}
-                                      className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 ${
-                                        isConfirmingRemove
-                                          ? "bg-rose-600 text-white shadow-md"
-                                          : "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25"
-                                      }`}
+                                      className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 ${ isConfirmingRemove ? "bg-rose-600 text-white shadow-md" : "bg-rose-50 hover:bg-rose-50 text-rose-700 border border-rose-300" }`}
                                     >
                                       <Trash2 size={14} />
                                       <span>{isConfirmingRemove ? "Confirmar remoção?" : "Remover"}</span>
@@ -1375,39 +1337,39 @@ export default function BalcaoModal({
                     </div>
 
                     {/* Histórico de Alterações (expansível) */}
-                    <div className="rounded-2xl border border-white/[0.08] bg-[#161616] overflow-hidden">
+                    <div className="rounded-2xl border border-slate-300 bg-white shadow-sm overflow-hidden">
                       <button
                         type="button"
                         onClick={() => setShowHistory((prev) => !prev)}
-                        className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                        className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-100 transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white/70">
-                          <History size={15} className="text-amber-400" />
+                        <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-700">
+                          <History size={15} className="text-amber-700" />
                           <span>Histórico de Alterações ({comandaHistory.length})</span>
                         </div>
                         {showHistory ? (
-                          <ChevronUp size={16} className="text-white/50" />
+                          <ChevronUp size={16} className="text-slate-600" />
                         ) : (
-                          <ChevronDown size={16} className="text-white/50" />
+                          <ChevronDown size={16} className="text-slate-600" />
                         )}
                       </button>
 
                       {showHistory && (
-                        <div className="border-t border-white/[0.06] divide-y divide-white/[0.05] max-h-56 overflow-y-auto">
+                        <div className="border-t border-slate-200 divide-y divide-slate-200 max-h-56 overflow-y-auto">
                           {comandaHistory.length === 0 ? (
-                            <div className="p-4 text-xs text-white/40 text-center">
+                            <div className="p-4 text-xs text-slate-600 text-center">
                               Nenhuma alteração registrada ainda.
                             </div>
                           ) : (
                             comandaHistory.map((h) => (
                               <div key={h.id} className="px-4 py-2.5 text-xs flex items-start justify-between gap-3">
                                 <div className="space-y-0.5">
-                                  <div className="text-white/85 font-semibold">{h.details}</div>
-                                  <div className="text-white/40 text-[11px]">
+                                  <div className="text-slate-700 font-semibold">{h.details}</div>
+                                  <div className="text-slate-600 text-[11px]">
                                     por {formatActorName(h.actor_email)}
                                   </div>
                                 </div>
-                                <span className="text-white/40 text-[11px] whitespace-nowrap">
+                                <span className="text-slate-600 text-[11px] whitespace-nowrap">
                                   {formatDateTimeShort(h.created_at)}
                                 </span>
                               </div>
@@ -1419,19 +1381,19 @@ export default function BalcaoModal({
                   </div>
 
                   {/* Barra Inferior Fixa: Resumo e Botão FECHAR CONTA */}
-                  <div className="px-3.5 sm:px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] bg-[#191919] space-y-2.5 flex-shrink-0">
+                  <div className="px-3.5 sm:px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-300 bg-white shadow-sm space-y-2.5 flex-shrink-0">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-white/50 block">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 block">
                           Total ({computedItemsCount} {computedItemsCount === 1 ? "item" : "itens"})
                         </span>
-                        <span className="hidden sm:block text-[11px] text-white/40">
+                        <span className="hidden sm:block text-[11px] text-slate-600">
                           {selectedComanda.status === "open"
                             ? "Lançamentos pendentes — não contabilizado no financeiro"
                             : "Venda já integrada ao financeiro"}
                         </span>
                       </div>
-                      <span className="text-xl sm:text-3xl font-black text-emerald-400 leading-none">
+                      <span className="text-xl sm:text-3xl font-black text-emerald-700 leading-none">
                         R$ {computedTotal.toFixed(2)}
                       </span>
                     </div>
@@ -1441,7 +1403,7 @@ export default function BalcaoModal({
                         type="button"
                         disabled={comandaItems.length === 0 || isClosingComanda}
                         onClick={handleOpenCloseConfirm}
-                        className="w-full min-h-[50px] py-3 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 active:scale-[0.99] text-white font-black text-sm sm:text-lg shadow-xl shadow-emerald-950/40 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="w-full min-h-[50px] py-3 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 active:scale-[0.99] text-slate-900 font-black text-sm sm:text-lg shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Receipt size={19} />
                         <span>FECHAR CONTA • R$ {computedTotal.toFixed(2)}</span>
@@ -1450,7 +1412,7 @@ export default function BalcaoModal({
                       <button
                         type="button"
                         onClick={() => handlePrintComanda(selectedComanda, comandaItems)}
-                        className="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-white font-black text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-black text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <Printer size={18} />
                         <span>Imprimir Comprovante da Comanda</span>
@@ -1482,7 +1444,7 @@ export default function BalcaoModal({
 
   return (
     <div
-      className="fixed inset-0 z-[9990] flex items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
+      className="fixed inset-0 z-[9990] flex items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-md animate-in fade-in duration-150"
       onClick={onClose}
     >
       {innerContent}

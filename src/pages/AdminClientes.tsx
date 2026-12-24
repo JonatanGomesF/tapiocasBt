@@ -85,14 +85,14 @@ export default function AdminClientes() {
     <AdminLayout>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-white font-black text-xl tracking-tight">Clientes</h1>
-          <p className="text-white/30 text-xs font-medium mt-0.5">{customers.length} clientes cadastrados</p>
+          <h1 className="text-slate-900 font-black text-xl tracking-tight">Clientes</h1>
+          <p className="text-slate-500 text-xs font-medium mt-0.5">{customers.length} clientes cadastrados</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={exportCSV} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/[0.08] text-white/50 hover:text-white hover:border-white/20 text-xs font-bold transition-all cursor-pointer">
+          <button onClick={exportCSV} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-300 text-xs font-bold transition-all cursor-pointer">
             <Download size={13} /> CSV
           </button>
-          <button onClick={load} className="p-2 rounded-xl border border-white/[0.08] text-white/40 hover:text-white hover:border-white/20 transition-all cursor-pointer">
+          <button onClick={load} className="p-2 rounded-xl border border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer">
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
         </div>
@@ -105,62 +105,62 @@ export default function AdminClientes() {
           { label: "Receita Total",value: `R$ ${totalGasto.toFixed(2)}` },
           { label: "Total Pedidos",value: totalPedidos           },
         ].map(({ label, value }) => (
-          <div key={label} className="rounded-2xl px-4 py-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
-            <div className="text-white/30 text-[10px] font-bold uppercase tracking-wider">{label}</div>
-            <div className="text-white font-black text-lg mt-1">{loading ? "—" : value}</div>
+          <div key={label} className="rounded-2xl px-4 py-3" style={{ background: "#FFFFFF", border: "1px solid #CBD5E1" }}>
+            <div className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">{label}</div>
+            <div className="text-slate-900 font-black text-lg mt-1">{loading ? "—" : value}</div>
           </div>
         ))}
       </div>
 
       {/* Busca */}
       <div className="relative mb-4">
-        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/25" />
+        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar por nome ou telefone..."
-          className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[#c0261a]/50 rounded-xl pl-9 pr-4 py-2.5 text-white text-sm outline-none transition-all placeholder:text-white/20"
+          className="w-full bg-white border border-slate-400 focus:border-[#c0261a]/50 rounded-xl pl-9 pr-4 py-2.5 text-slate-900 text-sm outline-none transition-all placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
         />
       </div>
 
       {/* Tabela */}
-      <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
+      <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid #CBD5E1", background: "#FFFFFF" }}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <tr style={{ background: "#FFFFFF", borderBottom: "1px solid #CBD5E1" }}>
                 {["Nome","Telefone","Endereço","Último Pedido","Total Gasto","Pedidos","Cadastro","Ações"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-white/30 text-[10px] font-black uppercase tracking-wider whitespace-nowrap">{h}</th>
+                  <th key={h} className="text-left px-4 py-3 text-slate-500 text-[10px] font-black uppercase tracking-wider whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} className="text-center text-white/25 py-12">Carregando...</td></tr>
+                <tr><td colSpan={8} className="text-center text-slate-500 py-12">Carregando...</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={8} className="text-center text-white/25 py-12">Nenhum cliente encontrado</td></tr>
+                <tr><td colSpan={8} className="text-center text-slate-500 py-12">Nenhum cliente encontrado</td></tr>
               ) : filtered.map((c) => (
-                <tr key={c.id} className="border-b last:border-0 hover:bg-white/[0.025] transition-colors" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
-                  <td className="px-4 py-3 text-white font-semibold">{c.name}</td>
+                <tr key={c.id} className="border-b last:border-0 hover:bg-slate-50 transition-colors" style={{ borderColor: "#E2E8F0" }}>
+                  <td className="px-4 py-3 text-slate-900 font-semibold">{c.name}</td>
                   <td className="px-4 py-3">
                     <a href={`https://wa.me/55${c.phone.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
-                      className="flex items-center gap-1.5 text-green-400 text-xs font-medium hover:underline">
+                      className="flex items-center gap-1.5 text-emerald-700 text-xs font-medium hover:underline">
                       <Phone size={11} />{c.phone}
                     </a>
                   </td>
-                  <td className="px-4 py-3 text-white/50 text-xs">{c.street}, {c.number}{c.district ? ` — ${c.district}` : ""}</td>
-                  <td className="px-4 py-3 text-white/70 font-semibold">R$ {Number(c.last_order_value || 0).toFixed(2)}</td>
+                  <td className="px-4 py-3 text-slate-600 text-xs">{c.street}, {c.number}{c.district ? ` — ${c.district}` : ""}</td>
+                  <td className="px-4 py-3 text-slate-700 font-semibold">R$ {Number(c.last_order_value || 0).toFixed(2)}</td>
                   <td className="px-4 py-3">
-                    <span className="text-white font-black">R$ {Number(c.total_spent || 0).toFixed(2)}</span>
+                    <span className="text-slate-900 font-black">R$ {Number(c.total_spent || 0).toFixed(2)}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5 text-white/50">
+                    <div className="flex items-center gap-1.5 text-slate-600">
                       <ShoppingBag size={11} />
                       <span className="font-bold">{c.orders_count || 0}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5 text-white/30 text-xs">
+                    <div className="flex items-center gap-1.5 text-slate-500 text-xs">
                       <Calendar size={11} />
                       {new Date(c.created_at).toLocaleDateString("pt-BR")}
                     </div>
@@ -168,7 +168,7 @@ export default function AdminClientes() {
                   <td className="px-4 py-3 text-right">
                     <button
                       onClick={() => deleteCustomer(c.id)}
-                      className="p-2 rounded-lg border border-red-500/20 text-red-400/60 hover:text-red-400 hover:border-red-500/40 transition-all cursor-pointer"
+                      className="p-2 rounded-lg border border-red-300 text-red-700 hover:text-red-700 hover:border-red-500/40 transition-all cursor-pointer"
                       title="Excluir cliente"
                     >
                       <Trash2 size={14} />

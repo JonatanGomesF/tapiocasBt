@@ -867,17 +867,11 @@ export default function AdminCardapio() {
         {/* Toast Notificação */}
         {toast && (
           <div
-            className={`fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl transition-all duration-300 ${
-              toast.type === "success"
-                ? "bg-emerald-950/90 text-emerald-200 border border-emerald-500/30"
-                : toast.type === "error"
-                ? "bg-red-950/90 text-red-200 border border-red-500/30"
-                : "bg-blue-950/90 text-blue-200 border border-blue-500/30"
-            }`}
+            className={`fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-sm transition-all duration-300 ${ toast.type === "success" ? "bg-emerald-950/90 text-emerald-200 border border-emerald-300" : toast.type === "error" ? "bg-red-950/90 text-red-700 border border-red-300" : "bg-blue-950/90 text-blue-200 border border-blue-500/30" }`}
           >
-            {toast.type === "success" && <CheckCircle2 size={18} className="text-emerald-400" />}
-            {toast.type === "error" && <AlertTriangle size={18} className="text-red-400" />}
-            {toast.type === "info" && <Check size={18} className="text-blue-400" />}
+            {toast.type === "success" && <CheckCircle2 size={18} className="text-emerald-700" />}
+            {toast.type === "error" && <AlertTriangle size={18} className="text-red-700" />}
+            {toast.type === "info" && <Check size={18} className="text-blue-700" />}
             <span className="text-sm font-semibold">{toast.message}</span>
             <button onClick={() => setToast(null)} className="ml-2 opacity-60 hover:opacity-100">
               <X size={15} />
@@ -886,31 +880,23 @@ export default function AdminCardapio() {
         )}
 
         {/* Header Principal */}
-        <div className="rounded-3xl p-6 border border-white/[0.06] bg-[#141414] shadow-2xl">
+        <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-white font-black text-2xl tracking-tight">Cardápio</h1>
+                <h1 className="text-slate-900 font-black text-2xl tracking-tight">Cardápio</h1>
                 {/* Badge de Sincronização em Tempo Real */}
                 <div
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider ${
-                    syncStatus === "saving"
-                      ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
-                      : syncStatus === "saved"
-                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                      : syncStatus === "error"
-                      ? "bg-red-500/15 text-red-300 border border-red-500/30"
-                      : "bg-white/5 text-white/40 border border-white/10"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider ${ syncStatus === "saving" ? "bg-amber-50 text-amber-700 border border-amber-300" : syncStatus === "saved" ? "bg-emerald-50 text-emerald-700 border border-emerald-300" : syncStatus === "error" ? "bg-red-50 text-red-700 border border-red-300" : "bg-slate-50 text-slate-600 border border-slate-300" }`}
                 >
                   {syncStatus === "saving" && <Loader2 size={12} className="animate-spin" />}
-                  {syncStatus === "saved" && <CloudCheck size={13} className="text-emerald-400" />}
-                  {syncStatus === "error" && <AlertTriangle size={12} className="text-red-400" />}
+                  {syncStatus === "saved" && <CloudCheck size={13} className="text-emerald-700" />}
+                  {syncStatus === "error" && <AlertTriangle size={12} className="text-red-700" />}
                   {syncStatus === "idle" && <Cloud size={12} />}
                   <span>{syncMessage || "Nuvem ativa"}</span>
                 </div>
               </div>
-              <p className="text-white/40 text-xs font-medium mt-1.5 max-w-2xl">
+              <p className="text-slate-600 text-xs font-medium mt-1.5 max-w-2xl">
                 Gerencie categorias e itens do cardápio. Exclusões, edições e novos pratos são sincronizados
                 automaticamente na nuvem e no site em tempo real ({totalProducts} pratos cadastrados).
               </p>
@@ -922,7 +908,7 @@ export default function AdminCardapio() {
                 type="button"
                 onClick={() => setCadastrarBalcaoModalOpen(true)}
                 title="Cadastrar itens vendidos apenas presencialmente (cigarros, litrão, etc.) que NÃO aparecem no cardápio online"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-amber-300 transition-all cursor-pointer shadow-sm"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 hover:bg-amber-500/25 border border-amber-300 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-amber-700 transition-all cursor-pointer shadow-sm"
               >
                 <Store size={16} />
                 <span>Cadastrar Produto de Balcão</span>
@@ -935,11 +921,11 @@ export default function AdminCardapio() {
                   onChange={(e) => setCategoryName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addCategory()}
                   placeholder="Nome da nova categoria..."
-                  className="bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-4 py-2.5 text-white text-sm outline-none placeholder:text-white/20 w-44 sm:w-56"
+                  className="bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-4 py-2.5 text-slate-900 text-sm outline-none placeholder:text-slate-500 w-44 sm:w-56 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                 />
                 <button
                   onClick={addCategory}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-[#e06900] px-4 py-2.5 text-sm font-black text-white shadow-lg shadow-orange-950/40 transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-[#e06900] px-4 py-2.5 text-sm font-black text-white shadow-lg shadow-sm transition-all cursor-pointer"
                 >
                   <Plus size={16} />
                   <span>Categoria</span>
@@ -950,19 +936,19 @@ export default function AdminCardapio() {
         </div>
 
         {/* Barra de Busca de Produtos */}
-        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-white/[0.06] bg-[#141414]">
-          <Search size={18} className="text-white/30 flex-shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <Search size={18} className="text-slate-500 flex-shrink-0" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar prato por nome, descrição ou porção..."
-            className="flex-1 bg-transparent text-white text-sm outline-none placeholder:text-white/25"
+            className="flex-1 bg-white text-slate-900 text-sm outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
           />
           {searchTerm && (
             <button
               onClick={() => setSearchTerm("")}
-              className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10"
+              className="p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             >
               <X size={16} />
             </button>
@@ -973,14 +959,12 @@ export default function AdminCardapio() {
         <div className="grid grid-cols-1 xl:grid-cols-[400px_1fr] gap-6">
           {/* ── FORMULÁRIO DO PRODUTO (CREATE / UPDATE) ── */}
           <div
-            className={`rounded-3xl border ${
-              form.id ? "border-primary/40 bg-[#16120e]" : "border-white/[0.06] bg-[#141414]"
-            } p-6 h-fit sticky top-6 shadow-2xl transition-all duration-300`}
+            className={`rounded-3xl border ${ form.id ? "border-primary/40 bg-slate-50" : "border-slate-200 bg-white shadow-sm" } p-6 h-fit sticky top-6 shadow-sm transition-all duration-300`}
           >
-            <div className="flex items-center justify-between mb-5 pb-4 border-b border-white/[0.06]">
+            <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-200">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-white font-black text-lg">
+                  <h2 className="text-slate-900 font-black text-lg">
                     {form.id ? "Editar Item" : "Cadastrar Novo Item"}
                   </h2>
                   {form.id && (
@@ -989,7 +973,7 @@ export default function AdminCardapio() {
                     </span>
                   )}
                 </div>
-                <p className="text-white/40 text-xs mt-0.5">
+                <p className="text-slate-600 text-xs mt-0.5">
                   {form.id
                     ? "Altere os campos abaixo e clique em Salvar Alterações."
                     : "Preencha as informações do novo item do cardápio."}
@@ -999,7 +983,7 @@ export default function AdminCardapio() {
                 <button
                   onClick={resetForm}
                   title="Cancelar edição"
-                  className="p-2 rounded-xl border border-white/[0.08] text-white/40 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                  className="p-2 rounded-xl border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer"
                 >
                   <X size={16} />
                 </button>
@@ -1010,18 +994,14 @@ export default function AdminCardapio() {
               {/* Seletor de Imagem */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">
+                  <span className="text-[10px] font-black text-slate-600 uppercase tracking-[0.2em]">
                     Foto do Prato
                   </span>
-                  <div className="flex items-center gap-1 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.06]">
+                  <div className="flex items-center gap-1 bg-slate-50 p-0.5 rounded-lg border border-slate-200">
                     <button
                       type="button"
                       onClick={() => setImageInputMode("file")}
-                      className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${
-                        imageInputMode === "file"
-                          ? "bg-primary text-white"
-                          : "text-white/40 hover:text-white"
-                      }`}
+                      className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${ imageInputMode === "file" ? "bg-primary text-white" : "text-slate-600 hover:text-slate-900" }`}
                     >
                       <Upload size={10} className="inline mr-1" />
                       Arquivo
@@ -1029,11 +1009,7 @@ export default function AdminCardapio() {
                     <button
                       type="button"
                       onClick={() => setImageInputMode("url")}
-                      className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${
-                        imageInputMode === "url"
-                          ? "bg-primary text-white"
-                          : "text-white/40 hover:text-white"
-                      }`}
+                      className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${ imageInputMode === "url" ? "bg-primary text-white" : "text-slate-600 hover:text-slate-900" }`}
                     >
                       <LinkIcon size={10} className="inline mr-1" />
                       Link URL
@@ -1041,13 +1017,13 @@ export default function AdminCardapio() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] p-3 text-center">
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3 text-center">
                   {form.image ? (
                     <div className="relative group">
                       <img
                         src={form.image}
                         alt="Preview"
-                        className="w-full h-40 object-cover rounded-xl border border-white/[0.08]"
+                        className="w-full h-40 object-cover rounded-xl border border-slate-300"
                       />
                       <button
                         type="button"
@@ -1059,7 +1035,7 @@ export default function AdminCardapio() {
                       </button>
                     </div>
                   ) : (
-                    <div className="h-32 rounded-xl bg-black/20 flex flex-col items-center justify-center text-white/25 gap-2">
+                    <div className="h-32 rounded-xl bg-slate-100 flex flex-col items-center justify-center text-slate-500 gap-2">
                       <ImagePlus size={32} />
                       <span className="text-xs">Nenhuma foto selecionada</span>
                     </div>
@@ -1084,7 +1060,7 @@ export default function AdminCardapio() {
                         value={form.image.startsWith("data:") ? "" : form.image}
                         onChange={(e) => setForm({ ...form, image: e.target.value })}
                         placeholder="https://exemplo.com/foto-do-prato.jpg"
-                        className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-3 py-2 text-white text-xs outline-none placeholder:text-white/20"
+                        className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-3 py-2 text-slate-900 text-xs outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                       />
                     </div>
                   )}
@@ -1093,20 +1069,20 @@ export default function AdminCardapio() {
 
               {/* Nome */}
               <div>
-                <label className="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1.5">
+                <label className="block text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1.5">
                   Nome do Prato *
                 </label>
                 <input
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Ex: Yakisoba de Camarão Gourmet"
-                  className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-4 py-3 text-white text-sm outline-none placeholder:text-white/20"
+                  className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-4 py-3 text-slate-900 text-sm outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                 />
               </div>
 
               {/* Descrição */}
               <div>
-                <label className="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1.5">
+                <label className="block text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1.5">
                   Descrição &amp; Ingredientes *
                 </label>
                 <textarea
@@ -1114,48 +1090,48 @@ export default function AdminCardapio() {
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   placeholder="Ex: Macarrão oriental com camarões frescos, legumes e molho especial."
                   rows={3}
-                  className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-4 py-3 text-white text-sm outline-none resize-none placeholder:text-white/20"
+                  className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-4 py-3 text-slate-900 text-sm outline-none resize-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                 />
               </div>
 
               {/* Preço e Tamanho */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1.5">
+                  <label className="block text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1.5">
                     Preço (R$) *
                   </label>
                   <input
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                     placeholder="39.90"
-                    className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-4 py-3 text-white text-sm outline-none placeholder:text-white/20 font-bold"
+                    className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-4 py-3 text-slate-900 text-sm outline-none placeholder:text-slate-500 font-bold focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1.5">
+                  <label className="block text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1.5">
                     Tamanho / Porção *
                   </label>
                   <input
                     value={form.size}
                     onChange={(e) => setForm({ ...form, size: e.target.value })}
                     placeholder="Ex: 750g, 10 un"
-                    className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-4 py-3 text-white text-sm outline-none placeholder:text-white/20 font-bold"
+                    className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-4 py-3 text-slate-900 text-sm outline-none placeholder:text-slate-500 font-bold focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                   />
                 </div>
               </div>
 
               {/* Categoria */}
               <div>
-                <label className="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1.5">
+                <label className="block text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1.5">
                   Categoria *
                 </label>
                 <select
                   value={form.categoryId}
                   onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-                  className="w-full bg-[#0d0d0d] border border-white/[0.08] focus:border-primary rounded-xl px-4 py-3 text-white text-sm outline-none cursor-pointer"
+                  className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-4 py-3 text-slate-900 text-sm outline-none cursor-pointer focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                 >
                   {catalog.categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
+                    <option className="bg-white text-slate-900" key={cat.id} value={cat.id}>
                       {cat.name}
                     </option>
                   ))}
@@ -1163,13 +1139,13 @@ export default function AdminCardapio() {
               </div>
 
               {/* Adicionais do Item */}
-              <div className="pt-3 border-t border-white/[0.06] space-y-2">
+              <div className="pt-3 border-t border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">
+                    <span className="text-[10px] font-black text-slate-600 uppercase tracking-[0.2em]">
                       Adicionais do Item
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-white/60 text-[10px] font-black">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-50 text-slate-600 text-[10px] font-black">
                       {form.extras?.length || 0}
                     </span>
                   </div>
@@ -1188,22 +1164,22 @@ export default function AdminCardapio() {
                     {form.extras.map((extra, eIdx) => (
                       <div
                         key={`${String(extra.id)}-${eIdx}`}
-                        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs"
+                        className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
                       >
                         <div className="flex items-center gap-2 truncate">
-                          <span className="text-white/80 font-medium truncate">{extra.name}</span>
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/[0.05] text-white/40 border border-white/[0.06]">
+                          <span className="text-slate-700 font-medium truncate">{extra.name}</span>
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-50 text-slate-600 border border-slate-200">
                             {extra.category || "Adicionais"}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
-                          <span className={`text-[11px] font-bold ${Number(extra.price) > 0 ? "text-emerald-400" : "text-white/40"}`}>
+                          <span className={`text-[11px] font-bold ${Number(extra.price) > 0 ? "text-emerald-700" : "text-slate-600"}`}>
                             {Number(extra.price) > 0 ? `+ R$ ${Number(extra.price).toFixed(2)}` : "Grátis"}
                           </span>
                           <button
                             type="button"
                             onClick={() => setForm((prev) => ({ ...prev, extras: prev.extras.filter((_, idx) => idx !== eIdx) }))}
-                            className="p-1 rounded text-white/30 hover:text-red-400 cursor-pointer"
+                            className="p-1 rounded text-slate-500 hover:text-red-700 cursor-pointer"
                             title="Remover adicional"
                           >
                             <X size={12} />
@@ -1213,7 +1189,7 @@ export default function AdminCardapio() {
                     ))}
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl border border-dashed border-white/[0.08] text-center text-white/30 text-xs">
+                  <div className="p-3 rounded-xl border border-dashed border-slate-300 text-center text-slate-500 text-xs">
                     Nenhum adicional vinculado.{" "}
                     <button
                       type="button"
@@ -1231,7 +1207,7 @@ export default function AdminCardapio() {
                 <button
                   type="button"
                   onClick={saveProduct}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-[#e06900] px-4 py-3.5 text-sm font-black text-white shadow-xl shadow-orange-950/40 transition-all cursor-pointer active:scale-98"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-[#e06900] px-4 py-3.5 text-sm font-black text-white shadow-sm transition-all cursor-pointer active:scale-98"
                 >
                   <Save size={16} />
                   <span>{form.id ? "Salvar Alterações" : "Cadastrar Item"}</span>
@@ -1241,7 +1217,7 @@ export default function AdminCardapio() {
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] px-4 py-2.5 text-xs font-bold text-white/70 hover:text-white transition-all cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-all cursor-pointer"
                   >
                     <span>Cancelar Edição</span>
                   </button>
@@ -1253,12 +1229,12 @@ export default function AdminCardapio() {
           {/* ── LISTA DE CATEGORIAS E PRODUTOS (READ, UPDATE, DELETE, REORDER) ── */}
           <div className="space-y-6">
             {initialLoading ? (
-              <div className="rounded-3xl border border-white/[0.06] bg-[#141414] p-12 text-center flex flex-col items-center justify-center gap-3">
+              <div className="rounded-3xl border border-slate-200 bg-white shadow-sm p-12 text-center flex flex-col items-center justify-center gap-3">
                 <Loader2 size={32} className="animate-spin text-primary" />
-                <span className="text-white/40 text-sm font-medium">Carregando cardápio...</span>
+                <span className="text-slate-600 text-sm font-medium">Carregando cardápio...</span>
               </div>
             ) : catalog.categories.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-white/[0.1] bg-[#141414] p-12 text-center text-white/40">
+              <div className="rounded-3xl border border-dashed border-slate-300 bg-white shadow-sm p-12 text-center text-slate-600">
                 Nenhuma categoria cadastrada. Adicione uma categoria acima para começar!
               </div>
             ) : (
@@ -1283,15 +1259,15 @@ export default function AdminCardapio() {
                     onDragStart={() => setDraggedCategoryId(category.id)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => handleDropCategory(category.id)}
-                    className="rounded-3xl border border-white/[0.06] bg-[#141414] p-5 shadow-xl transition-all"
+                    className="rounded-3xl border border-slate-200 bg-white shadow-sm p-5 transition-all"
                   >
                     {/* Header da Categoria */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-white/[0.06]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200">
                       <div className="flex items-center gap-3 min-w-0">
                         <span title="Arraste para reordenar categoria">
                           <GripVertical
                             size={18}
-                            className="text-white/20 hover:text-white/50 cursor-grab active:cursor-grabbing flex-shrink-0"
+                            className="text-slate-500 hover:text-slate-600 cursor-grab active:cursor-grabbing flex-shrink-0"
                           />
                         </span>
 
@@ -1302,19 +1278,19 @@ export default function AdminCardapio() {
                               value={editingCategoryName}
                               onChange={(e) => setEditingCategoryName(e.target.value)}
                               onKeyDown={(e) => e.key === "Enter" && saveRenameCategory(category.id)}
-                              className="bg-white/[0.06] border border-primary rounded-xl px-3 py-1.5 text-white text-base font-black outline-none"
+                              className="bg-slate-50 border border-primary rounded-xl px-3 py-1.5 text-slate-900 text-base font-black outline-none"
                               autoFocus
                             />
                             <button
                               onClick={() => saveRenameCategory(category.id)}
-                              className="p-1.5 rounded-lg bg-emerald-600/30 text-emerald-300 hover:bg-emerald-600/50"
+                              className="p-1.5 rounded-lg bg-emerald-600/30 text-emerald-700 hover:bg-emerald-600/50"
                               title="Salvar nome"
                             >
                               <Check size={16} />
                             </button>
                             <button
                               onClick={() => setEditingCategoryId(null)}
-                              className="p-1.5 rounded-lg bg-white/10 text-white/50 hover:text-white"
+                              className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900"
                               title="Cancelar"
                             >
                               <X size={16} />
@@ -1323,24 +1299,24 @@ export default function AdminCardapio() {
                         ) : (
                           <div>
                             <div className="flex items-center gap-2">
-                              <h2 className="text-white font-black text-lg tracking-tight">
+                              <h2 className="text-slate-900 font-black text-lg tracking-tight">
                                 {category.name}
                               </h2>
                               {isCatPaused(category) && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase tracking-wider">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-700 text-[10px] font-black uppercase tracking-wider">
                                   <PauseCircle size={11} />
                                   Pausada
                                 </span>
                               )}
                               <button
                                 onClick={() => startRenameCategory(category)}
-                                className="p-1 rounded-md text-white/25 hover:text-white hover:bg-white/5 transition-all"
+                                className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all"
                                 title="Renomear categoria"
                               >
                                 <Pencil size={13} />
                               </button>
                             </div>
-                            <span className="text-white/30 text-xs">
+                            <span className="text-slate-500 text-xs">
                               {categoryProducts.length} item(ns)
                               {cleanSearch && ` encontrado(s) na busca`}
                             </span>
@@ -1373,7 +1349,7 @@ export default function AdminCardapio() {
                               handleCopyCategoryProducts(mediasCat.id, category.id, "(GRANDE)");
                             }}
                             title="Copiar itens de Marmitas Médias para cá com tamanho (GRANDE)"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 text-xs font-bold transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-700 hover:bg-blue-500/20 text-xs font-bold transition-all cursor-pointer"
                           >
                             <Copy size={13} />
                             <span>Copiar de Marmitas Médias</span>
@@ -1384,21 +1360,17 @@ export default function AdminCardapio() {
                         <button
                           type="button"
                           onClick={() => toggleCategoryPause(category.id)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer ${
-                            isCatPaused(category)
-                              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 shadow-sm"
-                              : "border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                          }`}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer ${ isCatPaused(category) ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-500/25 shadow-sm" : "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-50" }`}
                           title={isCatPaused(category) ? "Liberar categoria" : "Pausar categoria inteira no cardápio"}
                         >
                           {isCatPaused(category) ? (
                             <>
-                              <PlayCircle size={14} className="text-emerald-400" />
+                              <PlayCircle size={14} className="text-emerald-700" />
                               <span>Ativar Categoria</span>
                             </>
                           ) : (
                             <>
-                              <PauseCircle size={14} className="text-amber-400" />
+                              <PauseCircle size={14} className="text-amber-700" />
                               <span>Pausar Categoria</span>
                             </>
                           )}
@@ -1408,7 +1380,7 @@ export default function AdminCardapio() {
                           onClick={() => moveCategoryOrder(category.id, "up")}
                           disabled={catIndex === 0}
                           title="Mover categoria para cima"
-                          className="p-2 rounded-xl border border-white/[0.08] text-white/30 hover:text-white hover:bg-white/5 disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
+                          className="p-2 rounded-xl border border-slate-300 text-slate-500 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
                         >
                           <ArrowUp size={14} />
                         </button>
@@ -1416,7 +1388,7 @@ export default function AdminCardapio() {
                           onClick={() => moveCategoryOrder(category.id, "down")}
                           disabled={catIndex === catalog.categories.length - 1}
                           title="Mover categoria para baixo"
-                          className="p-2 rounded-xl border border-white/[0.08] text-white/30 hover:text-white hover:bg-white/5 disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
+                          className="p-2 rounded-xl border border-slate-300 text-slate-500 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-20 disabled:pointer-events-none cursor-pointer"
                         >
                           <ArrowDown size={14} />
                         </button>
@@ -1424,7 +1396,7 @@ export default function AdminCardapio() {
                         <button
                           onClick={() => setCategoryToDelete(category)}
                           title="Excluir categoria"
-                          className="p-2 rounded-xl border border-red-500/20 text-red-400/60 hover:text-red-300 hover:bg-red-500/10 cursor-pointer transition-all ml-1"
+                          className="p-2 rounded-xl border border-red-300 text-red-700 hover:text-red-800 hover:bg-red-50 cursor-pointer transition-all ml-1"
                         >
                           <Trash2 size={15} />
                         </button>
@@ -1433,13 +1405,13 @@ export default function AdminCardapio() {
 
                     {/* Lista de Produtos da Categoria */}
                     {categoryProducts.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.02] p-8 text-center space-y-3">
+                      <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center space-y-3">
                         {cleanSearch ? (
-                          <p className="text-white/25 text-xs">Nenhum prato corresponde à busca nesta categoria.</p>
+                          <p className="text-slate-500 text-xs">Nenhum prato corresponde à busca nesta categoria.</p>
                         ) : category.name.toLowerCase().includes("grande") ? (
                           <>
-                            <p className="text-white/60 text-sm font-bold">Nenhum prato em {category.name} ainda.</p>
-                            <p className="text-white/35 text-xs max-w-md mx-auto">
+                            <p className="text-slate-600 text-sm font-bold">Nenhum prato em {category.name} ainda.</p>
+                            <p className="text-slate-500 text-xs max-w-md mx-auto">
                               Clique no botão abaixo para copiar todos os 17 pratos de Marmitas Médias para cá com tamanho (GRANDE) e adicionais incluídos.
                             </p>
                             <button
@@ -1454,14 +1426,14 @@ export default function AdminCardapio() {
                                   showToast("error", "Categoria Marmitas Médias não encontrada.");
                                 }
                               }}
-                              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-[#e06900] text-white text-xs font-black shadow-lg shadow-orange-950/40 transition-all cursor-pointer"
+                              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-[#e06900] text-white text-xs font-black shadow-lg shadow-sm transition-all cursor-pointer"
                             >
                               <Copy size={14} />
                               <span>Copiar pratos de Marmitas Médias para cá (GRANDE)</span>
                             </button>
                           </>
                         ) : (
-                          <p className="text-white/25 text-xs">
+                          <p className="text-slate-500 text-xs">
                             Nenhum prato nesta categoria ainda. Cadastre um item usando o formulário ao lado.
                           </p>
                         )}
@@ -1478,21 +1450,17 @@ export default function AdminCardapio() {
                               onDragStart={() => setDraggedProductId(product.id)}
                               onDragOver={(e) => e.preventDefault()}
                               onDrop={() => handleDropProduct(product.id, category.id)}
-                              className={`rounded-2xl border ${
-                                isBeingEdited
-                                  ? "border-primary/60 bg-primary/[0.08] shadow-lg shadow-orange-950/20"
-                                  : "border-white/[0.06] bg-white/[0.03] hover:border-white/[0.12] hover:bg-white/[0.05]"
-                              } p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-all group`}
+                              className={`rounded-2xl border ${ isBeingEdited ? "border-primary/60 bg-primary/[0.08] shadow-lg shadow-sm" : "border-slate-200 bg-slate-50 hover:border-slate-400] hover:bg-slate-100" } p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-all group`}
                             >
                               <span title="Arraste para reorganizar ordem" className="hidden sm:inline-block">
                                 <GripVertical
                                   size={16}
-                                  className="text-white/20 hover:text-white/60 cursor-grab active:cursor-grabbing flex-shrink-0"
+                                  className="text-slate-500 hover:text-slate-600 cursor-grab active:cursor-grabbing flex-shrink-0"
                                 />
                               </span>
 
                               {/* Imagem do Produto */}
-                              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-black/40 border border-white/[0.08] flex-shrink-0 relative">
+                              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-100 border border-slate-300 flex-shrink-0 relative">
                                 <img
                                   src={product.image}
                                   alt={product.name}
@@ -1512,20 +1480,20 @@ export default function AdminCardapio() {
                               {/* Detalhes do Produto */}
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-2">
-                                  <h3 className="text-white font-black text-sm sm:text-base leading-snug truncate">
+                                  <h3 className="text-slate-900 font-black text-sm sm:text-base leading-snug truncate">
                                     {product.name}
                                   </h3>
-                                  <span className="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-white/[0.06] text-white/60 border border-white/[0.08] flex-shrink-0">
+                                  <span className="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-slate-50 text-slate-600 border border-slate-300 flex-shrink-0">
                                     {product.size}
                                   </span>
                                 </div>
 
-                                <p className="text-white/40 text-xs mt-1 line-clamp-2 leading-relaxed">
+                                <p className="text-slate-600 text-xs mt-1 line-clamp-2 leading-relaxed">
                                   {product.description}
                                 </p>
 
                                 <div className="mt-2.5 flex items-center gap-3 flex-wrap">
-                                  <span className="text-sm font-black text-emerald-400">
+                                  <span className="text-sm font-black text-emerald-700">
                                     R$ {product.price.toFixed(2)}
                                   </span>
 
@@ -1533,7 +1501,7 @@ export default function AdminCardapio() {
                                   <button
                                     type="button"
                                     onClick={() => openExtrasModal(product)}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border border-orange-500/30 bg-orange-500/10 text-orange-300 hover:bg-orange-500/20 hover:border-orange-500/50 transition-all cursor-pointer shadow-sm group/btn"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-50 hover:border-orange-500/50 transition-all cursor-pointer shadow-sm group/btn"
                                     title="Gerenciar adicionais deste prato (criar, deletar ou atualizar)"
                                   >
                                     <PlusCircle size={12} className="text-primary group-hover/btn:scale-110 transition-transform" />
@@ -1549,7 +1517,7 @@ export default function AdminCardapio() {
                                     </span>
                                   )}
                                   {(isProdPaused(product) || isCatPaused(category)) && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-red-600/20 border border-red-500/30 text-red-300 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-300 text-red-700 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
                                       <PauseCircle size={11} />
                                       {isCatPaused(category) ? "Pausado (Categoria)" : "Pausado"}
                                     </span>
@@ -1558,26 +1526,22 @@ export default function AdminCardapio() {
                               </div>
 
                               {/* Ações do Produto (Pausar, Editar, Mover, Excluir) */}
-                              <div className="flex items-center gap-1.5 self-end sm:self-center flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.06] w-full sm:w-auto justify-end flex-wrap">
+                              <div className="flex items-center gap-1.5 self-end sm:self-center flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200 w-full sm:w-auto justify-end flex-wrap">
                                 {/* Botão Pausar / Liberar Prato */}
                                 <button
                                   type="button"
                                   onClick={() => toggleProductPause(product.id)}
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer ${
-                                    isProdPaused(product)
-                                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 shadow-sm"
-                                      : "border-amber-500/20 bg-amber-500/10 text-amber-300/80 hover:text-amber-200 hover:bg-amber-500/20"
-                                  }`}
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer ${ isProdPaused(product) ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-500/25 shadow-sm" : "border-amber-300 bg-amber-50 text-amber-700/80 hover:text-amber-700 hover:bg-amber-50" }`}
                                   title={isProdPaused(product) ? "Liberar item no cardápio" : "Pausar item no cardápio"}
                                 >
                                   {isProdPaused(product) ? (
                                     <>
-                                      <PlayCircle size={13} className="text-emerald-400" />
+                                      <PlayCircle size={13} className="text-emerald-700" />
                                       <span>Liberar</span>
                                     </>
                                   ) : (
                                     <>
-                                      <PauseCircle size={13} className="text-amber-400" />
+                                      <PauseCircle size={13} className="text-amber-700" />
                                       <span>Pausar</span>
                                     </>
                                   )}
@@ -1587,7 +1551,7 @@ export default function AdminCardapio() {
                                   onClick={() => moveProductOrder(product.id, category.id, "up")}
                                   disabled={prodIndex === 0}
                                   title="Mover para cima"
-                                  className="p-2 rounded-xl border border-white/[0.08] text-white/30 hover:text-white hover:bg-white/5 disabled:opacity-15 disabled:pointer-events-none cursor-pointer"
+                                  className="p-2 rounded-xl border border-slate-300 text-slate-500 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-15 disabled:pointer-events-none cursor-pointer"
                                 >
                                   <ArrowUp size={13} />
                                 </button>
@@ -1595,7 +1559,7 @@ export default function AdminCardapio() {
                                   onClick={() => moveProductOrder(product.id, category.id, "down")}
                                   disabled={prodIndex === categoryProducts.length - 1}
                                   title="Mover para baixo"
-                                  className="p-2 rounded-xl border border-white/[0.08] text-white/30 hover:text-white hover:bg-white/5 disabled:opacity-15 disabled:pointer-events-none cursor-pointer"
+                                  className="p-2 rounded-xl border border-slate-300 text-slate-500 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-15 disabled:pointer-events-none cursor-pointer"
                                 >
                                   <ArrowDown size={13} />
                                 </button>
@@ -1605,7 +1569,7 @@ export default function AdminCardapio() {
                                   type="button"
                                   onClick={() => openExtrasModal(product)}
                                   title="Gerenciar adicionais deste prato (criar, deletar, atualizar)"
-                                  className="p-2 rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-400 hover:bg-orange-500/20 hover:text-white hover:border-orange-500 transition-all cursor-pointer"
+                                  className="p-2 rounded-xl border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-50 hover:text-slate-900 hover:border-orange-500 transition-all cursor-pointer"
                                 >
                                   <Layers size={14} />
                                 </button>
@@ -1617,7 +1581,7 @@ export default function AdminCardapio() {
                                     window.scrollTo({ top: 180, behavior: "smooth" });
                                   }}
                                   title="Editar informações do produto"
-                                  className="p-2 rounded-xl border border-white/[0.08] text-white/50 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                                  className="p-2 rounded-xl border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer"
                                 >
                                   <Pencil size={15} />
                                 </button>
@@ -1626,7 +1590,7 @@ export default function AdminCardapio() {
                                 <button
                                   onClick={() => setProductToDelete(product)}
                                   title="Excluir este item do cardápio"
-                                  className="p-2 rounded-xl border border-red-500/25 text-red-400 hover:text-white hover:bg-red-600 transition-all cursor-pointer"
+                                  className="p-2 rounded-xl border border-red-300 text-red-700 hover:text-white hover:bg-red-600 transition-all cursor-pointer"
                                 >
                                   <Trash2 size={15} />
                                 </button>
@@ -1647,40 +1611,40 @@ export default function AdminCardapio() {
       {/* ── MODAL: CONFIRMAR EXCLUSÃO DE PRODUTO ── */}
       {productToDelete && (
         <div
-          className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
           onClick={() => setProductToDelete(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#171717] border border-red-500/30 p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200"
+            className="w-full max-w-md rounded-3xl bg-white shadow-sm border border-red-300 p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200"
           >
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-400 flex-shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-300 flex items-center justify-center text-red-700 flex-shrink-0">
                 <Trash2 size={24} />
               </div>
               <div>
-                <h3 className="text-white font-black text-lg">Remover Item do Cardápio</h3>
-                <p className="text-white/40 text-xs mt-0.5">Esta ação é permanente na nuvem e no site.</p>
+                <h3 className="text-slate-900 font-black text-lg">Remover Item do Cardápio</h3>
+                <p className="text-slate-600 text-xs mt-0.5">Esta ação é permanente na nuvem e no site.</p>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center gap-3">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
               <img
                 src={productToDelete.image}
                 alt={productToDelete.name}
-                className="w-14 h-14 rounded-xl object-cover bg-black/40"
+                className="w-14 h-14 rounded-xl object-cover bg-slate-100"
               />
               <div className="min-w-0 flex-1">
-                <h4 className="text-white font-bold text-sm truncate">{productToDelete.name}</h4>
-                <p className="text-white/40 text-xs truncate mt-0.5">{productToDelete.size}</p>
-                <span className="text-emerald-400 font-black text-xs mt-1 block">
+                <h4 className="text-slate-900 font-bold text-sm truncate">{productToDelete.name}</h4>
+                <p className="text-slate-600 text-xs truncate mt-0.5">{productToDelete.size}</p>
+                <span className="text-emerald-700 font-black text-xs mt-1 block">
                   R$ {productToDelete.price.toFixed(2)}
                 </span>
               </div>
             </div>
 
-            <p className="text-white/60 text-xs leading-relaxed">
-              Tem certeza que deseja excluir <strong className="text-white">"{productToDelete.name}"</strong>? O item
+            <p className="text-slate-600 text-xs leading-relaxed">
+              Tem certeza que deseja excluir <strong className="text-slate-900">"{productToDelete.name}"</strong>? O item
               será removido imediatamente do cardápio publicado no site
               e não poderá ser recuperado automaticamente.
             </p>
@@ -1689,14 +1653,14 @@ export default function AdminCardapio() {
               <button
                 type="button"
                 onClick={() => setProductToDelete(null)}
-                className="px-4 py-2.5 rounded-xl border border-white/[0.1] text-white/60 hover:text-white hover:bg-white/[0.06] text-xs font-bold transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-bold transition-all cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmRemoveProduct}
-                className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition-all shadow-lg shadow-red-950/40 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition-all shadow-lg shadow-sm cursor-pointer"
               >
                 Sim, Excluir Item
               </button>
@@ -1708,27 +1672,27 @@ export default function AdminCardapio() {
       {/* ── MODAL: CONFIRMAR EXCLUSÃO DE CATEGORIA ── */}
       {categoryToDelete && (
         <div
-          className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
           onClick={() => setCategoryToDelete(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#171717] border border-red-500/30 p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200"
+            className="w-full max-w-md rounded-3xl bg-white shadow-sm border border-red-300 p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200"
           >
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-400 flex-shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-300 flex items-center justify-center text-red-700 flex-shrink-0">
                 <AlertTriangle size={24} />
               </div>
               <div>
-                <h3 className="text-white font-black text-lg">Excluir Categoria</h3>
-                <p className="text-white/40 text-xs mt-0.5">Atenção: ação irreversível</p>
+                <h3 className="text-slate-900 font-black text-lg">Excluir Categoria</h3>
+                <p className="text-slate-600 text-xs mt-0.5">Atenção: ação irreversível</p>
               </div>
             </div>
 
-            <p className="text-white/70 text-xs leading-relaxed">
+            <p className="text-slate-700 text-xs leading-relaxed">
               Tem certeza que deseja excluir a categoria{" "}
-              <strong className="text-white">"{categoryToDelete.name}"</strong>?{" "}
-              <span className="text-red-400 font-bold block mt-1">
+              <strong className="text-slate-900">"{categoryToDelete.name}"</strong>?{" "}
+              <span className="text-red-700 font-bold block mt-1">
                 Todos os pratos contidos nesta categoria também serão excluídos do cardápio!
               </span>
             </p>
@@ -1737,14 +1701,14 @@ export default function AdminCardapio() {
               <button
                 type="button"
                 onClick={() => setCategoryToDelete(null)}
-                className="px-4 py-2.5 rounded-xl border border-white/[0.1] text-white/60 hover:text-white hover:bg-white/[0.06] text-xs font-bold transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-bold transition-all cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmRemoveCategory}
-                className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition-all shadow-lg shadow-red-950/40 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition-all shadow-lg shadow-sm cursor-pointer"
               >
                 Excluir Categoria e Pratos
               </button>
@@ -1758,37 +1722,37 @@ export default function AdminCardapio() {
       {/* ── MODAL: GERENCIAMENTO DE ADICIONAIS DO ITEM (CRIAR, DELETAR, ATUALIZAR) ── */}
       {extrasModalProduct && (
         <div
-          className="fixed inset-0 z-[999] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto"
+          className="fixed inset-0 z-[999] flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 backdrop-blur-md overflow-y-auto"
           onClick={closeExtrasModal}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-3xl bg-[#171717] border border-white/[0.1] p-5 sm:p-7 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col"
+            className="w-full max-w-2xl rounded-3xl bg-white shadow-sm border border-slate-300 p-5 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col"
           >
             {/* Header do Modal */}
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/[0.08] flex-shrink-0">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-300 flex-shrink-0">
               <div className="flex items-center gap-3.5 min-w-0">
                 {extrasModalProduct.image ? (
                   <img
                     src={extrasModalProduct.image}
                     alt={extrasModalProduct.name}
-                    className="w-14 h-14 rounded-2xl object-cover bg-black/40 border border-white/[0.08] flex-shrink-0"
+                    className="w-14 h-14 rounded-2xl object-cover bg-slate-100 border border-slate-300 flex-shrink-0"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-2xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-primary flex-shrink-0">
+                  <div className="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-300 flex items-center justify-center text-primary flex-shrink-0">
                     <Layers size={24} />
                   </div>
                 )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-white font-black text-lg truncate">
+                    <h3 className="text-slate-900 font-black text-lg truncate">
                       Adicionais: {extrasModalProduct.name}
                     </h3>
                     <span className="px-2 py-0.5 rounded bg-primary/20 text-primary border border-primary/30 text-[10px] font-black uppercase">
                       {extrasModalProduct.size || "Item"}
                     </span>
                   </div>
-                  <p className="text-white/40 text-xs mt-0.5">
+                  <p className="text-slate-600 text-xs mt-0.5">
                     Crie, edite ou remova os adicionais e opções que o cliente poderá escolher para este prato.
                   </p>
                 </div>
@@ -1796,7 +1760,7 @@ export default function AdminCardapio() {
               <button
                 type="button"
                 onClick={closeExtrasModal}
-                className="p-2 rounded-xl text-white/40 hover:text-white hover:bg-white/10 transition-all cursor-pointer flex-shrink-0"
+                className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer flex-shrink-0"
               >
                 <X size={18} />
               </button>
@@ -1805,9 +1769,9 @@ export default function AdminCardapio() {
             {/* Conteúdo com rolagem */}
             <div className="flex-1 overflow-y-auto space-y-5 pr-1 -mr-1">
               {/* Formulário: Criar / Editar Adicional */}
-              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-3">
+              <div className="rounded-2xl border border-slate-300 bg-slate-50 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-white flex items-center gap-2">
+                  <span className="text-xs font-black text-slate-900 flex items-center gap-2">
                     {editingExtraId !== null ? (
                       <>
                         <Pencil size={13} className="text-primary" />
@@ -1824,7 +1788,7 @@ export default function AdminCardapio() {
                     <button
                       type="button"
                       onClick={handleCancelEditExtra}
-                      className="text-[11px] font-bold text-white/40 hover:text-white cursor-pointer"
+                      className="text-[11px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
                     >
                       Cancelar Edição
                     </button>
@@ -1834,7 +1798,7 @@ export default function AdminCardapio() {
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_160px] gap-3">
                   {/* Nome do adicional */}
                   <div>
-                    <label className="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1">
+                    <label className="block text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1">
                       Nome do Adicional *
                     </label>
                     <input
@@ -1843,13 +1807,13 @@ export default function AdminCardapio() {
                       onChange={(e) => setExtraName(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleSaveOrAddExtra()}
                       placeholder="Ex: Bacon Extra (80g), Molho..."
-                      className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-3.5 py-2.5 text-white text-xs outline-none placeholder:text-white/20"
+                      className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-slate-900 text-xs outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                     />
                   </div>
 
                   {/* Preço */}
                   <div>
-                    <label className="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1">
+                    <label className="block text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1">
                       Preço (R$) *
                     </label>
                     <input
@@ -1858,13 +1822,13 @@ export default function AdminCardapio() {
                       onChange={(e) => setExtraPrice(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleSaveOrAddExtra()}
                       placeholder="0.00 (Grátis)"
-                      className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-3.5 py-2.5 text-white text-xs outline-none placeholder:text-white/20 font-bold"
+                      className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-slate-900 text-xs outline-none placeholder:text-slate-500 font-bold focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                     />
                   </div>
 
                   {/* Categoria / Grupo */}
                   <div>
-                    <label className="block text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1">
+                    <label className="block text-[10px] font-black text-slate-600 uppercase tracking-[0.2em] mb-1">
                       Categoria / Grupo
                     </label>
                     <input
@@ -1873,7 +1837,7 @@ export default function AdminCardapio() {
                       onChange={(e) => setExtraCategory(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleSaveOrAddExtra()}
                       placeholder="Ex: Adicionais, Bebidas..."
-                      className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-primary rounded-xl px-3.5 py-2.5 text-white text-xs outline-none placeholder:text-white/20"
+                      className="w-full bg-white border border-slate-400 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-slate-900 text-xs outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-200 disabled:text-slate-600 disabled:border-slate-300"
                     />
                   </div>
                 </div>
@@ -1881,17 +1845,13 @@ export default function AdminCardapio() {
                 {/* Vínculo opcional dinâmico pelos tamanhos reais do produto */}
                 {modalSizeChoices.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.15em]">
+                    <span className="text-[10px] font-black text-slate-600 uppercase tracking-[0.15em]">
                       Aplica-se aos tamanhos:
                     </span>
                     <button
                       type="button"
                       onClick={() => setExtraSizes([])}
-                      className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${
-                        extraSizes.length === 0
-                          ? "bg-primary/20 text-primary border-primary/50"
-                          : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
-                      }`}
+                      className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${ extraSizes.length === 0 ? "bg-primary/20 text-primary border-primary/50" : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-700" }`}
                     >
                       Todos
                     </button>
@@ -1903,11 +1863,7 @@ export default function AdminCardapio() {
                           key={sz.key}
                           type="button"
                           onClick={() => toggleExtraSize(sz.key)}
-                          className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${
-                            selected
-                              ? "bg-primary/20 text-primary border-primary/50"
-                              : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
-                          }`}
+                          className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-bold ${ selected ? "bg-primary/20 text-primary border-primary/50" : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-700" }`}
                         >
                           {sz.label}
                         </button>
@@ -1919,17 +1875,13 @@ export default function AdminCardapio() {
                 {/* Sugestões rápidas de categoria + Botão de Ação */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10px] text-white/30 font-semibold mr-1">Sugestões:</span>
+                    <span className="text-[10px] text-slate-500 font-semibold mr-1">Sugestões:</span>
                     {["Adicionais", "Bordas Recheadas", "Molhos", "Refrigerantes", "Bebidas", "Acompanhamentos"].map((cat) => (
                       <button
                         key={cat}
                         type="button"
                         onClick={() => setExtraCategory(cat)}
-                        className={`text-[10px] px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
-                          extraCategory.toLowerCase() === cat.toLowerCase()
-                            ? "bg-primary/20 text-primary border-primary/40 font-bold"
-                            : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white/70"
-                        }`}
+                        className={`text-[10px] px-2 py-0.5 rounded-md border transition-all cursor-pointer ${ extraCategory.toLowerCase() === cat.toLowerCase() ? "bg-primary/20 text-primary border-primary/40 font-bold" : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-700" }`}
                       >
                         {cat}
                       </button>
@@ -1939,7 +1891,7 @@ export default function AdminCardapio() {
                   <button
                     type="button"
                     onClick={handleSaveOrAddExtra}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-[#e06900] px-4 py-2 text-xs font-black text-white shadow-md shadow-orange-950/30 transition-all cursor-pointer active:scale-98"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-[#e06900] px-4 py-2 text-xs font-black text-white shadow-md shadow-sm transition-all cursor-pointer active:scale-98"
                   >
                     {editingExtraId !== null ? <Check size={14} /> : <Plus size={14} />}
                     <span>{editingExtraId !== null ? "Salvar Alteração" : "Adicionar à Lista"}</span>
@@ -1949,12 +1901,12 @@ export default function AdminCardapio() {
 
               {/* Lista de Adicionais Existentes */}
               <div className="space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
-                    <span className="text-white font-bold text-xs uppercase tracking-wider">
+                    <span className="text-slate-900 font-bold text-xs uppercase tracking-wider">
                       Adicionais Cadastrados
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/[0.08] text-white/80 text-[11px] font-black">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-black">
                       {modalExtras.length}
                     </span>
                   </div>
@@ -1965,17 +1917,17 @@ export default function AdminCardapio() {
                       type="button"
                       onClick={handleResetExtrasToDefault}
                       title="Restaura os adicionais padrão sugeridos para este tipo de prato"
-                      className="text-[11px] font-bold text-white/40 hover:text-white flex items-center gap-1 transition-all cursor-pointer"
+                      className="text-[11px] font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1 transition-all cursor-pointer"
                     >
                       <RotateCcw size={12} />
                       <span>Restaurar Padrão</span>
                     </button>
-                    <span className="text-white/20">•</span>
+                    <span className="text-slate-500">•</span>
                     <button
                       type="button"
                       onClick={handleClearAllExtras}
                       title="Deixa este prato sem nenhum adicional"
-                      className="text-[11px] font-bold text-red-400/70 hover:text-red-300 flex items-center gap-1 transition-all cursor-pointer"
+                      className="text-[11px] font-bold text-red-700/70 hover:text-red-700 flex items-center gap-1 transition-all cursor-pointer"
                     >
                       <Trash2 size={12} />
                       <span>Limpar Todos</span>
@@ -1990,15 +1942,11 @@ export default function AdminCardapio() {
 
                   return (
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] text-white/30 font-semibold mr-1">Filtrar:</span>
+                      <span className="text-[10px] text-slate-500 font-semibold mr-1">Filtrar:</span>
                       <button
                         type="button"
                         onClick={() => setExtrasFilterCategory("all")}
-                        className={`text-[10px] px-2.5 py-1 rounded-lg border font-bold transition-all cursor-pointer ${
-                          extrasFilterCategory === "all"
-                            ? "bg-white/20 text-white border-white/30"
-                            : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white"
-                        }`}
+                        className={`text-[10px] px-2.5 py-1 rounded-lg border font-bold transition-all cursor-pointer ${ extrasFilterCategory === "all" ? "bg-slate-100 text-slate-900 border-slate-300" : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900" }`}
                       >
                         Todos ({modalExtras.length})
                       </button>
@@ -2009,11 +1957,7 @@ export default function AdminCardapio() {
                             key={cat}
                             type="button"
                             onClick={() => setExtrasFilterCategory(cat)}
-                            className={`text-[10px] px-2.5 py-1 rounded-lg border font-bold transition-all cursor-pointer ${
-                              extrasFilterCategory === cat
-                                ? "bg-primary text-white border-primary"
-                                : "bg-white/[0.03] text-white/40 border-white/[0.06] hover:text-white"
-                            }`}
+                            className={`text-[10px] px-2.5 py-1 rounded-lg border font-bold transition-all cursor-pointer ${ extrasFilterCategory === cat ? "bg-primary text-white border-primary" : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900" }`}
                           >
                             {cat} ({count})
                           </button>
@@ -2025,9 +1969,9 @@ export default function AdminCardapio() {
 
                 {/* Itens */}
                 {modalExtras.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-white/[0.08] p-8 text-center text-white/30 text-xs space-y-1">
+                  <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500 text-xs space-y-1">
                     <p className="font-semibold">Nenhum adicional vinculado a este prato.</p>
-                    <p className="text-[11px] text-white/20">
+                    <p className="text-[11px] text-slate-500">
                       O cliente fará o pedido sem opções de adicionais. Utilize o formulário acima para adicionar caso desejar!
                     </p>
                   </div>
@@ -2045,11 +1989,7 @@ export default function AdminCardapio() {
                         return (
                           <div
                             key={`${String(extra.id)}-${index}`}
-                            className={`rounded-xl border ${
-                              isEditingThis
-                                ? "border-primary bg-primary/[0.08]"
-                                : "border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]"
-                            } p-3 flex items-center justify-between gap-3 transition-all`}
+                            className={`rounded-xl border ${ isEditingThis ? "border-primary bg-primary/[0.08]" : "border-slate-200 bg-slate-50 hover:bg-slate-100" } p-3 flex items-center justify-between gap-3 transition-all`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               {/* Reordenar */}
@@ -2058,7 +1998,7 @@ export default function AdminCardapio() {
                                   type="button"
                                   onClick={() => handleMoveExtraOrder(index, "up")}
                                   disabled={index === 0}
-                                  className="text-white/20 hover:text-white disabled:opacity-10 cursor-pointer disabled:pointer-events-none"
+                                  className="text-slate-500 hover:text-slate-900 disabled:opacity-10 cursor-pointer disabled:pointer-events-none"
                                 >
                                   <ArrowUp size={11} />
                                 </button>
@@ -2066,7 +2006,7 @@ export default function AdminCardapio() {
                                   type="button"
                                   onClick={() => handleMoveExtraOrder(index, "down")}
                                   disabled={index === modalExtras.length - 1}
-                                  className="text-white/20 hover:text-white disabled:opacity-10 cursor-pointer disabled:pointer-events-none"
+                                  className="text-slate-500 hover:text-slate-900 disabled:opacity-10 cursor-pointer disabled:pointer-events-none"
                                 >
                                   <ArrowDown size={11} />
                                 </button>
@@ -2074,10 +2014,10 @@ export default function AdminCardapio() {
 
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-white font-bold text-xs truncate">
+                                  <span className="text-slate-900 font-bold text-xs truncate">
                                     {extra.name}
                                   </span>
-                                  <span className="px-2 py-0.2 rounded-md bg-white/[0.04] text-white/50 border border-white/[0.06] text-[10px] font-semibold">
+                                  <span className="px-2 py-0.2 rounded-md bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-semibold">
                                     {extra.category || "Adicionais"}
                                   </span>
                                   {extra.sizes && extra.sizes.length > 0 && (
@@ -2088,7 +2028,7 @@ export default function AdminCardapio() {
                                     </span>
                                   )}
                                   {extra.available === false && (
-                                    <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-black uppercase">
+                                    <span className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-300 text-[9px] font-black uppercase">
                                       Pausado
                                     </span>
                                   )}
@@ -2099,9 +2039,7 @@ export default function AdminCardapio() {
                             <div className="flex items-center gap-3 flex-shrink-0">
                               {/* Preço */}
                               <span
-                                className={`text-xs font-black ${
-                                  Number(extra.price) > 0 ? "text-emerald-400" : "text-white/40"
-                                }`}
+                                className={`text-xs font-black ${ Number(extra.price) > 0 ? "text-emerald-700" : "text-slate-600" }`}
                               >
                                 {Number(extra.price) > 0 ? `+ R$ ${Number(extra.price).toFixed(2)}` : "Grátis"}
                               </span>
@@ -2111,11 +2049,7 @@ export default function AdminCardapio() {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleExtraAvailability(extra.id)}
-                                  className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-all ${
-                                    extra.available === false
-                                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                                      : "border-white/[0.08] text-white/30 hover:text-white hover:bg-white/10"
-                                  }`}
+                                  className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-all ${ extra.available === false ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "border-slate-300 text-slate-500 hover:text-slate-900 hover:bg-slate-100" }`}
                                   title={extra.available === false ? "Liberar este adicional" : "Pausar este adicional"}
                                 >
                                   {extra.available === false ? <PlayCircle size={13} /> : <PauseCircle size={13} />}
@@ -2124,7 +2058,7 @@ export default function AdminCardapio() {
                                 <button
                                   type="button"
                                   onClick={() => handleStartEditExtra(extra)}
-                                  className="p-1.5 rounded-lg border border-white/[0.08] text-white/40 hover:text-white hover:bg-white/10 cursor-pointer transition-all"
+                                  className="p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-all"
                                   title="Editar adicional"
                                 >
                                   <Pencil size={13} />
@@ -2133,7 +2067,7 @@ export default function AdminCardapio() {
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteExtra(extra.id, index)}
-                                  className="p-1.5 rounded-lg border border-red-500/20 text-red-400/60 hover:text-red-300 hover:bg-red-500/10 cursor-pointer transition-all"
+                                  className="p-1.5 rounded-lg border border-red-300 text-red-700 hover:text-red-800 hover:bg-red-50 cursor-pointer transition-all"
                                   title="Remover adicional"
                                 >
                                   <Trash2 size={13} />
@@ -2149,11 +2083,11 @@ export default function AdminCardapio() {
             </div>
 
             {/* Footer do Modal */}
-            <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3 flex-shrink-0">
+            <div className="pt-4 border-t border-slate-300 flex items-center justify-between gap-3 flex-shrink-0">
               <button
                 type="button"
                 onClick={closeExtrasModal}
-                className="px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-xs font-bold text-white/70 hover:text-white transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-200 text-xs font-bold text-slate-700 hover:text-slate-900 transition-all cursor-pointer"
               >
                 Cancelar
               </button>
@@ -2161,7 +2095,7 @@ export default function AdminCardapio() {
               <button
                 type="button"
                 onClick={handleSaveModalExtrasToProduct}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary hover:bg-[#e06900] px-6 py-2.5 text-xs font-black text-white shadow-xl shadow-orange-950/40 transition-all cursor-pointer active:scale-98"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary hover:bg-[#e06900] px-6 py-2.5 text-xs font-black text-white shadow-sm transition-all cursor-pointer active:scale-98"
               >
                 <Save size={15} />
                 <span>Salvar Adicionais do Prato</span>
