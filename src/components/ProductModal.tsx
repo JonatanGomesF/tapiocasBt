@@ -2,7 +2,12 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import type { Product, ProductExtra, PizzaSizeKey } from "../data/products";
 import type { Product as CartProduct } from "../context/CartContext";
 import { getDefaultExtrasForProduct } from "../data/extras";
-import { doesExtraMatchSize, isBomSaborTenantActive } from "../lib/productSizes";
+import {
+  doesExtraMatchSize,
+  isBomSaborTenantActive,
+  isCarlinhosIncludedChoiceExtra,
+  isCarlinhosTwoOptionsProduct,
+} from "../lib/productSizes";
 import { X, Plus, Minus, Check, ChevronRight, Search } from "lucide-react";
 
 const PIZZA_SIZE_OPTIONS: { key: PizzaSizeKey; label: string; slices: string }[] = [
@@ -130,9 +135,40 @@ export default function ProductModal({
   function toggleExtra(id: string | number) {
     setSelectedExtras((prev) => {
       const exists = prev.some((x) => String(x) === String(id));
-      return exists ? prev.filter((x) => String(x) !== String(id)) : [...prev, id];
+      if (exists) {
+        return prev.filter((x) => String(x) !== String(id));
+      }
+
+      if (isCarlinhosTwoChoicesLimited) {
+        const targetExtra = productExtras.find((e) => String(e.id) === String(id));
+        if (targetExtra && isCarlinhosIncludedChoiceExtra(targetExtra)) {
+          const currentIncludedCount = prev.filter((selId) => {
+            const match = productExtras.find((e) => String(e.id) === String(selId));
+            return Boolean(match && isCarlinhosIncludedChoiceExtra(match));
+          }).length;
+          if (currentIncludedCount >= 2) {
+            return prev;
+          }
+        }
+      }
+
+      return [...prev, id];
     });
   }
+
+  const isCarlinhosTwoChoicesLimited = isCarlinhosTwoOptionsProduct(product);
+  const selectedIncludedChoicesCount = isCarlinhosTwoChoicesLimited
+    ? selectedExtras.filter((selId) => {
+        const match = productExtras.find((e) => String(e.id) === String(selId));
+        return Boolean(match && isCarlinhosIncludedChoiceExtra(match));
+      }).length
+    : 0;
+  const isIncludedLimitReached = isCarlinhosTwoChoicesLimited && selectedIncludedChoicesCount >= 2;
+  const isViewingLimitedChoicesGroup =
+    isCarlinhosTwoChoicesLimited &&
+    productExtras.some((e) => isCarlinhosIncludedChoiceExtra(e)) &&
+    (extraCategories.length <= 1 ||
+      effectiveActiveExtraCategory.trim().toLowerCase() === "2 opções à escolha");
 
   function handleSelectSize(newSize: PizzaSizeKey) {
     setSelectedSize(newSize);
@@ -495,27 +531,61 @@ export default function ProductModal({
             <div className="px-6 py-4 border-b border-gray-100">
               <div className="flex items-center justify-between mb-3 gap-3">
                 <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em]">
-                  Adicionais
+                  {isViewingLimitedChoicesGroup ? "2 Opções à Escolha" : "Adicionais"}
                 </h3>
-                <span className="text-[10px] text-gray-400 font-semibold">Opcional</span>
+                {isViewingLimitedChoicesGroup ? (
+                  <span
+                    className={`text-[11px] font-black px-2.5 py-0.5 rounded-full ${
+                      isIncludedLimitReached
+                        ? "bg-amber-100 text-amber-800 border border-amber-300"
+                        : "bg-gray-100 text-gray-700"
+                    }`}
+                  >
+                    {selectedIncludedChoicesCount}/2
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-gray-400 font-semibold">Opcional</span>
+                )}
               </div>
 
               {extraCategories.length > 1 && (
                 <div className="flex flex-wrap gap-2 mb-4">
-                  {extraCategories.map((category) => (
-                    <button
-                      key={category}
-                      type="button"
-                      onClick={() => setActiveExtraCategory(category)}
-                      className={`px-3 py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${
-                        effectiveActiveExtraCategory === category
-                          ? "bg-primary text-white shadow-md shadow-orange-950/20"
-                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                      }`}
-                    >
-                      {category}
-                    </button>
-                  ))}
+                  {extraCategories.map((category) => {
+                    const isLimitedTab =
+                      isCarlinhosTwoChoicesLimited &&
+                      category.trim().toLowerCase() === "2 opções à escolha";
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        onClick={() => setActiveExtraCategory(category)}
+                        className={`px-3 py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                          effectiveActiveExtraCategory === category
+                            ? "bg-primary text-white shadow-md shadow-orange-950/20"
+                            : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                        }`}
+                      >
+                        <span>{category}</span>
+                        {isLimitedTab && (
+                          <span
+                            className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
+                              effectiveActiveExtraCategory === category
+                                ? "bg-white/20 text-white"
+                                : "bg-gray-200 text-gray-700"
+                            }`}
+                          >
+                            {selectedIncludedChoicesCount}/2
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {isViewingLimitedChoicesGroup && isIncludedLimitReached && (
+                <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+                  Limite de 2 opções atingido. Desmarque uma opção se quiser trocar.
                 </div>
               )}
 
@@ -527,22 +597,32 @@ export default function ProductModal({
                   })
                   .map((extra) => {
                     const isChecked = selectedExtras.some((id) => String(id) === String(extra.id));
+                    const isOptionLocked =
+                      !isChecked &&
+                      isIncludedLimitReached &&
+                      isCarlinhosIncludedChoiceExtra(extra);
                     return (
                       <div
                         key={extra.id}
                         role="button"
-                        tabIndex={0}
-                        onClick={() => toggleExtra(extra.id)}
+                        tabIndex={isOptionLocked ? -1 : 0}
+                        aria-disabled={isOptionLocked}
+                        onClick={() => {
+                          if (!isOptionLocked) toggleExtra(extra.id);
+                        }}
                         onKeyDown={(e) => {
+                          if (isOptionLocked) return;
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             toggleExtra(extra.id);
                           }
                         }}
-                        className={`flex items-center justify-between rounded-xl p-3.5 cursor-pointer select-none transition-all duration-200 border ${
+                        className={`flex items-center justify-between rounded-xl p-3.5 select-none transition-all duration-200 border ${
                           isChecked
-                            ? "border-primary bg-orange-50/60"
-                            : "border-gray-100 bg-gray-50/50 hover:border-gray-200"
+                            ? "border-primary bg-orange-50/60 cursor-pointer"
+                            : isOptionLocked
+                            ? "border-gray-100 bg-gray-100/70 opacity-50 cursor-not-allowed"
+                            : "border-gray-100 bg-gray-50/50 hover:border-gray-200 cursor-pointer"
                         }`}
                       >
                         <div className="flex items-center gap-3">

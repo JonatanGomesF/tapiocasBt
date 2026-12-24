@@ -4,6 +4,9 @@ import { getActiveTenant } from "./tenantScope";
 export const BOM_SABOR_TENANT_ID = "bb810232-7405-42a8-bebd-ab82f2b33a18";
 export const BOM_SABOR_OWNER_EMAIL = "bomsaborrestaurante@gmail.com";
 
+export const CARLINHOS_TENANT_ID = "84ba350b-084b-47b6-8105-f06cc3772fdf";
+export const CARLINHOS_OWNER_EMAIL = "carlos.alves.pim@gmail.com";
+
 export type SizeChoice = {
   key: string;
   label: string;
@@ -22,6 +25,36 @@ export function isBomSaborTenantActive(): boolean {
     tenant.id === BOM_SABOR_TENANT_ID ||
     String(tenant.owner_email || "").trim().toLowerCase() === BOM_SABOR_OWNER_EMAIL
   );
+}
+
+export function isCarlinhosTenantActive(): boolean {
+  const tenant = getActiveTenant();
+  if (!tenant) return false;
+  return (
+    tenant.id === CARLINHOS_TENANT_ID ||
+    String(tenant.owner_email || "").trim().toLowerCase() === CARLINHOS_OWNER_EMAIL
+  );
+}
+
+export function isCarlinhosTwoOptionsProduct(
+  product: { name?: string; categoryId?: string } | null | undefined
+): boolean {
+  if (!product || !isCarlinhosTenantActive()) return false;
+  const cat = String(product.categoryId || "").trim().toLowerCase();
+  const name = normalizeSizeKey(product.name || "");
+  return (
+    (cat === "hot-dog" && name.includes("cachorro-quente especial")) ||
+    (cat === "batata-no-pote" && name.includes("batata no pote"))
+  );
+}
+
+export function isCarlinhosIncludedChoiceExtra(extra: {
+  name?: string;
+  category?: string;
+}): boolean {
+  const cat = normalizeSizeKey(extra.category || "");
+  const name = normalizeSizeKey(extra.name || "");
+  return cat === "2 opcoes a escolha" || name.includes("opcao inclusa");
 }
 
 export function normalizeSizeKey(raw: string): string {
